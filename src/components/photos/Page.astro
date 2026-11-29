@@ -333,6 +333,9 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
       .fld input:focus,.fld textarea:focus{outline:3px solid var(--ink);outline-offset:-3px}
       .send{cursor:pointer;border:0;border-radius:0;font:900 clamp(34px,3.4cqw,52px)/.95 var(--sans);letter-spacing:-.04em;text-transform:uppercase;display:flex;flex-wrap:wrap;gap:0 12px;justify-content:space-between;align-items:flex-end;text-align:left;background:var(--key);color:var(--blue);padding:var(--pad) calc(var(--pad) + 2px);box-shadow:inset 1px 0 var(--blue),inset 0 1px var(--blue)}
       .send:hover,.send:focus-visible{background:var(--hov-bg);color:var(--hov-fg)}
+      .send:disabled{cursor:wait}
+      .contact-status{display:flex;align-items:center;padding:var(--pad);font:500 13px/1.35 var(--mono)}
+      #form>.contact-status:empty{position:absolute;padding:0}
 
       /* ── footer ── */
       .mailw{display:flex;align-items:center;padding:0 var(--pad);background:var(--bg);box-shadow:inset 0 1px var(--line)}
@@ -496,12 +499,13 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
             </h2>
             <p class="c say" data-snap style="--am:4/1/span var(--rs,3)/span 6;--ad:4/9/span 2/span 8;font-size:clamp(20px,2.2cqw,32px);line-height:1.12"><span class="in" style="display:block">Tell me what you're planning — an event, a launch, a product, anything. I'll get back to you with availability and a quote.</span></p>
           </div>
-          <form class="g t-blue ph-no-capture" id="form" data-sec={sec.contact} action={`mailto:${contact.email}`} method="post" enctype="text/plain" style="--cm:6;--cd:16">
+          <form class="g t-blue ph-no-capture" id="form" data-sec={sec.contact} action="/api/photo-contact" method="post" style="--cm:6;--cd:16">
             <div class="vl" aria-hidden="true">{L.map((i) => <i style={`--i:${i}`} />)}</div>
-            <div class="fld" style="--am:1/1/span 1/span 6;--ad:1/1/span 1/span 8"><input type="text" name="name" placeholder="Your name" autocomplete="name" aria-label="your name" /></div>
-            <div class="fld" style="--am:2/1/span 1/span 6;--ad:1/9/span 1/span 8"><input type="email" name="email" placeholder="Your email" autocomplete="email" aria-label="your email" aria-describedby="sent" required /><span id="sent" role="status"></span></div>
-            <div class="fld" style="--am:3/1/span 3/span 6;--ad:2/1/span 3/span 12"><textarea name="note" placeholder="What's the plan? Date, place, rough idea — whatever you know so far" aria-label="your message"></textarea></div>
+            <div class="fld" style="--am:1/1/span 1/span 6;--ad:1/1/span 1/span 8"><input type="text" name="name" placeholder="Your name" autocomplete="name" aria-label="your name" maxlength="200" /></div>
+            <div class="fld" style="--am:2/1/span 1/span 6;--ad:1/9/span 1/span 8"><input type="email" name="email" placeholder="Your email" autocomplete="email" aria-label="your email" aria-describedby="sent" maxlength="254" required /></div>
+            <div class="fld" style="--am:3/1/span 3/span 6;--ad:2/1/span 3/span 12"><textarea name="note" placeholder="What's the plan? Date, place, rough idea — whatever you know so far" aria-label="your message" maxlength="5000"></textarea></div>
             <button class="send" type="submit" style="--am:6/1/span 2/span 6;--ad:2/13/span 3/span 4"><span>Send message</span><span aria-hidden="true">→</span></button>
+            <p class="contact-status" id="sent" role="status" style="--am:8/1/span 1/span 6;--ad:5/1/span 1/span 16"></p>
           </form>
         </section>
 
@@ -603,35 +607,66 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
 
       new IntersectionObserver(([e]) => $("cta").classList.toggle("on", !e.isIntersecting && e.boundingClientRect.top < 0)).observe($("top"));
 
-      // ── contact: name / email / message → a pre-written email ──
+      // ── contact form ──
       const form = $<HTMLFormElement>("form"), sent = $("sent");
       const replyEmail = form.elements.namedItem("email") as HTMLInputElement;
+      const sendButton = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+      const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
+      let submission: { id: string; timestamp: string; attempts: number } | undefined;
+      function showContactStatus(message: string) {
+        sent.textContent = message;
+        snap();
+      }
       form.noValidate = true; // Capture each attempt before reporting a validation error.
       form.addEventListener("input", () => {
+        submission = undefined;
         replyEmail.removeAttribute("aria-invalid");
-        if (sent.textContent) { sent.textContent = ""; snap(); }
+        if (sent.textContent) showContactStatus("");
       });
-      form.addEventListener("submit", (e) => {
+      form.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const f = new FormData(form), name = String(f.get("name") ?? "").trim(), email = String(f.get("email") ?? "").trim(), note = String(f.get("note") ?? "").trim();
+        if (sendButton.disabled) return;
+        const email = replyEmail.value.trim();
         const validEmail = replyEmail.validity.valid && /^\S+@\S+\.\S+$/.test(email);
         capturePhotoEvent("contact_form_attempted", {
-          name: f.get("name"), email: f.get("email"), note: f.get("note"),
           validation: validEmail ? "passed" : email ? "invalid_email" : "missing_email",
         });
         if (!validEmail) {
           replyEmail.setAttribute("aria-invalid", "true");
-          sent.textContent = "Enter a valid email address so I can reply. ";
-          snap();
+          showContactStatus("Enter a valid email address so I can reply.");
           replyEmail.focus();
           return;
         }
         replyEmail.removeAttribute("aria-invalid");
-        const body = ["Hi Oscar,", "", note || "I'd like to talk about a shoot.", "", name || "—", email].join("\n");
-        const url = `${form.action}?subject=${encodeURIComponent(`Shoot enquiry${name ? ` — ${name}` : ""}`)}&body=${encodeURIComponent(body)}`;
-        sent.textContent = "Opening your draft… ";
-        snap();
-        location.href = url;
+        const data = new FormData(form);
+        sendButton.disabled = true;
+        fields.forEach((field) => { field.readOnly = true; });
+        showContactStatus("Sending…");
+        try {
+          submission ??= { id: crypto.randomUUID(), timestamp: new Date().toISOString(), attempts: 0 };
+          data.set("submissionId", submission.id);
+          data.set("submittedAt", submission.timestamp);
+          data.set("attempt", String(++submission.attempts));
+          const response = await fetch(form.action, {
+            method: "POST",
+            body: data,
+            redirect: "error",
+            signal: AbortSignal.timeout(12000),
+          });
+          if (response.status === 400) {
+            showContactStatus("Check your email address and message, then try again.");
+            return;
+          }
+          if (!response.ok) throw new Error("Contact submission failed");
+          form.reset();
+          submission = undefined;
+          showContactStatus("Message sent.");
+        } catch {
+          showContactStatus("Your message couldn’t be sent. Please try again.");
+        } finally {
+          sendButton.disabled = false;
+          fields.forEach((field) => { field.readOnly = false; });
+        }
       });
 
       // ── hero: the last word cycles through a pixel wipe on the quarter-module ──
