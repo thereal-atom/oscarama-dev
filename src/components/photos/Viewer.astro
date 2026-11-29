@@ -169,17 +169,16 @@ const { viewerData, bg = D.ink, fg = D.paper, accent = D.accent, onAccent = D.in
     setTimeout(() => { if (my === token) warm((cur + 1) % data.length); }, 300);
     root.dispatchEvent(new CustomEvent("rv:show", { detail: { index: cur } }));
   }
+  const background = document.querySelectorAll<HTMLElement>("[data-viewer-background]");
   function open(i: number, from: HTMLElement | null) {
     if (!data[i]) return;
     opener = from; root.hidden = false; document.documentElement.classList.add("rv-open");
-    $("body").closest<HTMLElement>(".page")!.inert = true;
-    $("cta").inert = true;
+    background.forEach((el) => { el.inert = true; });
     show(i, from); $("rv-close").focus({ preventScroll: true });
   }
   function close() {
     root.hidden = true; document.documentElement.classList.remove("rv-open"); token++;
-    $("body").closest<HTMLElement>(".page")!.inert = false;
-    $("cta").inert = false;
+    background.forEach((el) => { el.inert = false; });
     opener?.focus({ preventScroll: true });
   }
   document.addEventListener("click", (e) => {
