@@ -6,8 +6,16 @@ export const prerender = false;
 
 const contactSchema = z.object({
   name: z.string().trim().max(200),
-  email: z.string().trim().max(254).pipe(z.email()),
-  note: z.string().trim().max(5000),
+  email: z
+    .string()
+    .trim()
+    .max(254)
+    .regex(/^\S+@\S+\.\S+$/)
+    .pipe(z.email({ pattern: z.regexes.html5Email })),
+  note: z
+    .string()
+    .transform((value) => value.replace(/\r\n?/g, "\n"))
+    .pipe(z.string().max(5000).trim()),
   submissionId: z.uuidv4().optional(),
   submittedAt: z.iso.datetime({ precision: 3 }).optional(),
   attempt: z
@@ -17,11 +25,47 @@ const contactSchema = z.object({
 });
 
 const sendError = "Your message couldn’t be sent. Please try again.";
+// Allow for UTF-8 percent encoding of every character in the text fields.
+const maxBodyBytes = 64 * 1024;
+
+async function readFormBody(body: ReadableStream<Uint8Array>) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = "";
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return text + decoder.decode();
+      bytes += value.byteLength;
+      if (bytes > maxBodyBytes) {
+        void reader.cancel().catch(() => {});
+        return null;
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
 
 export const POST: APIRoute = async ({ request }) => {
-  const form = await request.formData().catch(() => null);
-  if (!form) return new Response("Invalid form submission.", { status: 400 });
+  const contentType = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
+  if (contentType !== "application/x-www-form-urlencoded") {
+    return new Response("Use the contact form to send your message.", { status: 415 });
+  }
+  if (!request.body) return new Response("Invalid form submission.", { status: 400 });
 
+  let body: string | null;
+  try {
+    body = await readFormBody(request.body);
+  } catch {
+    return new Response("Invalid form submission.", { status: 400 });
+  }
+  if (body === null) return new Response("Your message is too large.", { status: 413 });
+
+  const form = new URLSearchParams(body);
   const parsed = contactSchema.safeParse({
     name: form.get("name") ?? "",
     email: form.get("email"),

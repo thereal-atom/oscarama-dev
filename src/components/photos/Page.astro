@@ -638,7 +638,8 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
           return;
         }
         replyEmail.removeAttribute("aria-invalid");
-        const data = new FormData(form);
+        const data = new URLSearchParams();
+        new FormData(form).forEach((value, name) => data.append(name, String(value)));
         sendButton.disabled = true;
         fields.forEach((field) => { field.readOnly = true; });
         showContactStatus("Sending…");
