@@ -50,8 +50,7 @@ const testimonials: Array<{ text: string; by: string; role?: string }> = [];
 const showSaid = testimonials.length > 0;
 const sec = { said: "F", contact: showSaid ? "G" : "F", direct: showSaid ? "H" : "G" };
 
-const { heroPhoto, hasPortfolio, mixed, viewerData, shotIndex, openingRow } = await loadSelects();
-const picks = hasPortfolio ? mixed : mixed.slice(0, 24);
+const { heroPhoto, hasPortfolio, mixed, picks, viewerData, shotIndex, openingRow } = await loadSelects();
 type Size = [number, number];
 type Box = { c: number; r: number; w: number; h: number };
 
@@ -307,6 +306,8 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
         .sv .ic{top:auto;right:auto;left:0;bottom:0;box-shadow:inset -1px 0 var(--line),inset 0 1px var(--line)}}
       .logo{display:grid;place-items:center;gap:8px;align-content:center;text-align:center}
       .logo img{height:clamp(40px,5cqw,72px);width:auto;max-width:60%;object-fit:contain;display:block}
+      .logo img{filter:brightness(0) invert(var(--logo-invert))}
+      .logo:is(:hover,:focus-visible) img{filter:brightness(0) invert(calc(1 - var(--logo-invert)))}
       .logo img.sm{height:clamp(28px,3.4cqw,50px)}
       .you{display:flex;flex-direction:column;justify-content:space-between}
       .you b{font:400 clamp(22px,2.4cqw,34px)/1 var(--px)}
@@ -373,7 +374,7 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
     </style>
   </head>
   <body>
-    <div class="page">
+    <div class="page" data-viewer-background>
       <div class="rl mono" id="rl" aria-hidden="true"><b id="rl-s">A</b>{L.slice(0, 16).map((i) => <i>{pad(i + 1)}</i>)}</div>
       <div class="body" id="body">
         <div class="rr" id="rr" aria-hidden="true"></div>
@@ -441,10 +442,15 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
           {pd.holes.map((h, i) => <i class:list={["hole dk", { x: i % 4 === 0 }]} style={`--ad:${area(h)}`} aria-hidden="true" />)}
         </section>
 
-        <section class="g t-ink" id="clients" data-sec="D" style="--cm:2;--cd:6">
+        <section class="g t-ink" id="clients" data-sec="D" style={`--cm:2;--cd:6;--logo-invert:${S.dark ? 0 : 1}`}>
           <div class="vl" aria-hidden="true">{L.map((i) => <i style={`--i:${i}`} />)}</div>
           <p class="c lab mono" style="--am:1/1/span 1/span 2;--ad:1/1/span 1/span 6"><span>D — Shot for</span></p>
-          {clients.map((c, i) => <div class="c logo" style={`--am:${2 + Math.floor(i / 2) * 2}/${(i % 2) + 1}/span 2/span 1;--ad:2/${i + 1}/span 2/span 1`}><img class:list={{ sm: c.name === "SPACEXAI" }} src={S.dark && c.name === "SPACEXAI" ? "/photos/spacexai-mark.svg" : c.logo.src} alt={c.name} loading="lazy" style={S.dark ? "filter:brightness(0)" : undefined} /><span class="mono">{c.name}</span></div>)}
+          {clients.map((c, i) => (
+            <a class="c logo" href={`/photos/${c.slug}/`} aria-label={`View ${c.name} shoot: ${c.title}`} style={`--am:${2 + Math.floor(i / 2) * 2}/${(i % 2) + 1}/span 2/span 1;--ad:2/${i + 1}/span 2/span 1`}>
+              <img class:list={{ sm: c.name === "SPACEXAI" }} src={S.dark && c.name === "SPACEXAI" ? "/photos/spacexai-mark.svg" : c.logo.src} alt="" loading="lazy" />
+              <span class="mono">{c.name} <span aria-hidden="true">→</span></span>
+            </a>
+          ))}
           <a class="c fill you" href="#contact" style="--am:6/2/span 2/span 1;--ad:2/6/span 2/span 1"><span class="mono">Your logo here</span><b>BOOK A SHOOT <span aria-hidden="true">→</span></b></a>
         </section>
 
@@ -521,7 +527,7 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
         </footer>
       </div>
     </div>
-    <a class="cta mono" id="cta" href="#contact">Contact →</a>
+    <a class="cta mono" id="cta" data-viewer-background href="#contact">Contact →</a>
 
     <Viewer viewerData={viewerData} bg={S.ink} fg={S.paper} accent={S.paper} onAccent={S.accent} bookHref="#contact" bookLabel="contact me about a shoot like this →" mono='"Geist Mono", ui-monospace, monospace' display='"Inter Tight", sans-serif' />
 
