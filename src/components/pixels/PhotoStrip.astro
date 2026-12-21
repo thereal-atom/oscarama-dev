@@ -1,0 +1,120 @@
+---
+import { sanityImage, sanityQuery } from "@/lib/sanity";
+import Sprite from "./Sprite.astro";
+
+type HomepagePhoto = {
+  ref: string;
+  caption?: string | null;
+  alt?: string | null;
+  hotspot?: { x: number; y: number } | null;
+};
+
+// Filter before slicing so unselected photos never count toward the six slots.
+const photos = await sanityQuery<HomepagePhoto[]>(`
+  *[_id == "portfolio"][0].photos[showOnHomepage == true && defined(asset->_id)][0...6] {
+    "ref": asset._ref, caption, "alt": asset->altText, hotspot
+  }
+`);
+const frames = (photos ?? []).flatMap(({ ref, caption, alt, hotspot }, index) => {
+  const image = sanityImage(ref);
+  if (!image) return [];
+  return [
+    {
+      image,
+      alt: caption?.trim() || alt?.trim() || `Portfolio photo ${index + 1}`,
+      x: (hotspot?.x ?? 0.5) * 100,
+      y: (hotspot?.y ?? 0.5) * 100,
+    },
+  ];
+});
+
+if (!frames.length) return null;
+---
+
+<section class="gallery photoshelf" aria-labelledby="gallery-title">
+  <Sprite name="camera" />
+  <div class="cap">
+    <h2 id="gallery-title">photos</h2>
+    <a class="portfolio" href="https://photos.oscarama.dev/"
+      >portfolio <svg
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        shape-rendering="crispEdges"
+        fill="currentColor"
+        aria-hidden="true"
+        ><path d="M4 2h10v10h-2V6h-2V4H4zm5 3h2v2H9zM7 7h2v2H7zM5 9h2v2H5zm-2 2h2v2H3z"></path></svg
+      ></a
+    >
+  </div>
+  <div class="strip">
+    {
+      frames.map(({ x, y, alt, image }, i) => (
+        <button
+          type="button"
+          class="shot"
+          style={`--x:${x}%;--y:${y}%`}
+          aria-label={`Open photo ${i + 1} of ${frames.length}, ${alt}`}
+          aria-haspopup="dialog"
+        >
+          <img
+            src={image.url(420)}
+            data-large={image.url(image.width > image.height ? 1280 : 816)}
+            alt={alt}
+            draggable="false"
+            loading="lazy"
+            width={image.width}
+            height={image.height}
+          />
+          <canvas width="1" height="1" aria-hidden="true" />
+        </button>
+      ))
+    }
+  </div>
+</section>
+<dialog id="viewer" aria-label="Photo viewer">
+  <figure class="glass"><img alt="" draggable="false" /></figure>
+  <div class="controls">
+    <span class="photo-index" role="status" aria-live="polite" aria-atomic="true"
+      ><b>01</b> / {String(frames.length).padStart(2, "0")}</span
+    >
+    <button id="prev" hidden={frames.length === 1} aria-label="Previous photo"
+      ><svg
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        shape-rendering="crispEdges"
+        fill="currentColor"
+        aria-hidden="true"
+        ><path d="M2 7h12v2H2zm2-2h2v2H4zm2-2h2v2H6zM4 9h2v2H4zm2 2h2v2H6z"></path></svg
+      ></button
+    >
+    <button id="next" hidden={frames.length === 1} aria-label="Next photo"
+      ><svg
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        shape-rendering="crispEdges"
+        fill="currentColor"
+        aria-hidden="true"
+        ><path d="M2 7h12v2H2zm8-2h2v2h-2zM8 3h2v2H8zm2 6h2v2h-2zM8 11h2v2H8z"></path></svg
+      ></button
+    >
+    <button id="close" aria-label="Close photo" autofocus
+      ><svg
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        shape-rendering="crispEdges"
+        fill="currentColor"
+        aria-hidden="true"
+        ><path
+          d="M3 3h2v2H3zm2 2h2v2H5zm2 2h2v2H7zm2 2h2v2H9zm2 2h2v2h-2zM3 11h2v2H3zm2-2h2v2H5zm4-4h2v2H9zm2-2h2v2h-2z"
+        ></path></svg
+      ></button
+    >
+  </div>
+</dialog>
+<script>
+  import "./gallery.js";
+</script>

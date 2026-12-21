@@ -1,0 +1,65 @@
+---
+import { Image } from "astro:assets";
+import BaseLayout from "./BaseLayout.astro";
+import portrait from "@/assets/oscarama.png";
+import github from "@/assets/socials/github.svg";
+import linkedin from "@/assets/socials/linkedin.svg";
+import x from "@/assets/socials/x.svg";
+import "@/styles/pixels.css";
+interface Props {
+  title: string;
+  description?: string;
+  ogImage?: string;
+}
+const links = [
+  { href: "https://github.com/thereal-atom", label: "GitHub", icon: github },
+  { href: "https://linkedin.com/in/oscarfalemara", label: "LinkedIn", icon: linkedin },
+  { href: "https://x.com/oscarfalll", label: "X", icon: x },
+];
+const events = Astro.url.pathname.startsWith("/events");
+---
+
+<BaseLayout {...Astro.props} ogUrl={new URL(Astro.url.pathname, "https://oscarama.dev").href}>
+  <Fragment slot="header">
+    <canvas id="stars" aria-hidden="true"></canvas>
+    <a class="skip" href="#main">skip to content</a>
+    <header>
+      <nav aria-label="Main">
+        <a class="avatar" href="/" aria-label="Oscar Falemara, home"
+          ><Image src={portrait} alt="" width={64} height={64} loading="eager" /></a
+        >
+        <a
+          href="/events"
+          aria-current={events
+            ? Astro.url.pathname.replace(/\/$/, "") === "/events"
+              ? "page"
+              : "location"
+            : undefined}>events</a
+        >
+      </nav>
+      <div class="social">
+        {
+          links.map(({ label, icon, href }) => (
+            <a href={href} aria-label={label} rel="noopener noreferrer" target="_blank">
+              <Image src={icon} width={20} height={20} alt="" loading="eager" />
+            </a>
+          ))
+        }
+      </div>
+    </header>
+  </Fragment>
+  <main id="main" tabindex="-1"><slot /></main>
+  <button class="motion" type="button" aria-label="pause motion"
+    ><span>pause motion</span><svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      shape-rendering="crispEdges"
+      fill="currentColor"
+      aria-hidden="true"><path d="M3 3h3v10H3zm7 0h3v10h-3z"></path></svg
+    ></button
+  >
+  <script>
+    import "@/components/pixels/landscape.js";
+  </script>
+</BaseLayout>

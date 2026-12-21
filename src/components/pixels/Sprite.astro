@@ -1,0 +1,13 @@
+---
+import rocket from "@/assets/pixels/rocket.svg?raw";
+import camera from "@/assets/pixels/camera.svg?raw";
+import orbit from "@/assets/pixels/orbit.svg?raw";
+import computer from "@/assets/pixels/computer.svg?raw";
+const sprites = { rocket, camera, orbit, computer };
+interface Props {
+  name: keyof typeof sprites;
+}
+const { name } = Astro.props;
+---
+
+<span class:list={["satellite", name]} aria-hidden="true" set:html={sprites[name]} />

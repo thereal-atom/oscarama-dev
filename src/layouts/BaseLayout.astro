@@ -58,7 +58,7 @@ const {
   <body>
     <!-- <BackgroundTexture /> -->
     <div class="min-h-screen flex flex-col">
-      <Header />
+      <slot name="header"><Header /></slot>
       <slot />
     </div>
   </body>
