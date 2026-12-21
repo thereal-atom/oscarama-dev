@@ -1,44 +1,34 @@
 ---
-import { sanityImage } from "@/lib/sanity";
+import { sanityImage, sanityQuery } from "@/lib/sanity";
 import Sprite from "./Sprite.astro";
-const frames = [
-  {
-    x: 53,
-    y: 51,
-    alt: "Big Ben at dusk, framed by two people at a window",
-    ref: "image-833f1753b9c6901688f209a9e933196148b0c561-3537x5305-jpg",
-  },
-  {
-    x: 57,
-    y: 45,
-    alt: "A man with both fists raised in celebration",
-    ref: "image-b303ac336896ffb4bf58cc4b79e577c65403970c-8192x5464-jpg",
-  },
-  {
-    x: 42,
-    y: 54,
-    alt: "Two people sitting outside a bright orange shopfront",
-    ref: "image-8f7736b14dc64030106a883546e1fd6ea4837661-5435x4080-jpg",
-  },
-  {
-    x: 48,
-    y: 50,
-    alt: "Two builders working at a laptop covered in stickers",
-    ref: "image-71024247ce3723d29b9d0f36a5e4eaae124d969f-6109x4586-jpg",
-  },
-  {
-    x: 58,
-    y: 50,
-    alt: "Runners in motion, with red shoes against the grey street",
-    ref: "image-f0b792b6386561c064078ac9e1e1c9b3a0aedece-2493x1870-jpg",
-  },
-  {
-    x: 55,
-    y: 45,
-    alt: "Hands raised in a packed room at a Codex event",
-    ref: "image-200dd625219a532df5427068f586a062821e94ac-7008x4672-jpg",
-  },
-].map(({ ref, ...item }) => ({ ...item, image: sanityImage(ref)! }));
+
+type HomepagePhoto = {
+  ref: string;
+  caption?: string | null;
+  alt?: string | null;
+  hotspot?: { x: number; y: number } | null;
+};
+
+// Filter before slicing so unselected photos never count toward the six slots.
+const photos = await sanityQuery<HomepagePhoto[]>(`
+  *[_id == "portfolio"][0].photos[showOnHomepage == true && defined(asset->_id)][0...6] {
+    "ref": asset._ref, caption, "alt": asset->altText, hotspot
+  }
+`);
+const frames = (photos ?? []).flatMap(({ ref, caption, alt, hotspot }, index) => {
+  const image = sanityImage(ref);
+  if (!image) return [];
+  return [
+    {
+      image,
+      alt: caption?.trim() || alt?.trim() || `Portfolio photo ${index + 1}`,
+      x: (hotspot?.x ?? 0.5) * 100,
+      y: (hotspot?.y ?? 0.5) * 100,
+    },
+  ];
+});
+
+if (!frames.length) return null;
 ---
 
 <section class="gallery photoshelf" aria-labelledby="gallery-title">
@@ -88,7 +78,7 @@ const frames = [
     <span class="photo-index" role="status" aria-live="polite" aria-atomic="true"
       ><b>01</b> / {String(frames.length).padStart(2, "0")}</span
     >
-    <button id="prev" aria-label="Previous photo"
+    <button id="prev" hidden={frames.length === 1} aria-label="Previous photo"
       ><svg
         width="16"
         height="16"
@@ -99,7 +89,7 @@ const frames = [
         ><path d="M2 7h12v2H2zm2-2h2v2H4zm2-2h2v2H6zM4 9h2v2H4zm2 2h2v2H6z"></path></svg
       ></button
     >
-    <button id="next" aria-label="Next photo"
+    <button id="next" hidden={frames.length === 1} aria-label="Next photo"
       ><svg
         width="16"
         height="16"

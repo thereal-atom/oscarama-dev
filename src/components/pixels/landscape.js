@@ -635,10 +635,10 @@ function constellations() {
   }
   // A fading meteor and a small star pattern between the vignettes
   if (gutter > 133 && root.dataset.page === "home") {
-    const topOf = (cls) =>
-      root.querySelector(cls).getBoundingClientRect().top - canvas.getBoundingClientRect().top;
+    const topOf = (element) =>
+      element.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
     const x = Math.round(gutter * 0.45),
-      y = Math.round(topOf(".things") + 20);
+      y = Math.round(topOf(root.querySelector(".things")) + 20);
     for (let i = 3; i < 46; i++) {
       const j = Math.round(i * 0.49);
       spot(x + 2 * i, y - 2 * j, i < 22 ? 2 : 1, "#f49b70", 0.62 * (1 - i / 46));
@@ -647,8 +647,11 @@ function constellations() {
     }
     sparkle(x, y, "#fc7a4b", "#fffacb");
     spot(x + 3, y - 2, 3, "#e7ad7b", 0.73);
+    // The gallery loads separately and is absent when no photos are featured.
+    const shelf = root.querySelector(".photoshelf");
+    if (!shelf) return;
     const ox = Math.round(W - gutter * 0.57),
-      oy = Math.round(topOf(".photoshelf") + 27);
+      oy = Math.round(topOf(shelf) + 27);
     const stars = [
       [-47, -24],
       [-24, -17],
