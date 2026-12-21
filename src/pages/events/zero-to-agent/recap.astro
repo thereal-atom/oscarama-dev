@@ -1,0 +1,135 @@
+---
+import PixelLayout from "@/layouts/PixelLayout.astro";
+import Sprite from "@/components/pixels/Sprite.astro";
+import { Image } from "astro:assets";
+import vercel from "@/assets/logos/vercel.png";
+import mubit from "@/assets/logos/mubit.png";
+import brightdata from "@/assets/logos/brightdata.png";
+import coderabbit from "@/assets/logos/coderabbit.png";
+---
+
+<PixelLayout
+  title="zero → agent | oscarama"
+  description="The London hackathon recap, projects and tracks from 2 May 2026."
+  ogImage="/assets/og-zero-to-agent.png"
+>
+  <article data-page="zero-to-agent">
+    <a class="return" href="/events">← all events</a>
+    <h1>zero <em>→</em> agent</h1>
+    <div class="plinth extra"><Sprite name="rocket" /></div><p class="byline">
+      Southwark, London · 2 may 2026
+    </p>
+    <p>
+      that’s a wrap. ~100 cracked builders, one room in Southwark, a stupid amount of agents shipped
+      in a single Saturday.
+    </p>
+    <p>
+      I ran my first ever hackathon with <a class="mark" href="https://vercel.com/"
+        ><Image src={vercel} alt="" width={32} height={32} />Vercel</a
+      > at <a href="https://maps.app.goo.gl/hHTVHorGcX1uE7249">Halkin, 1–2 Paris Garden</a>. three
+      tracks, £5.8k in cash awarded and $1m+ in credits.
+    </p>
+    <div class="plinth extra"><Sprite name="camera" /></div><a
+      class="video"
+      href="https://www.youtube.com/watch?v=i7uWbXDCj0A"
+    >
+      <img
+        src="https://i.ytimg.com/vi/i7uWbXDCj0A/maxresdefault.jpg"
+        width="1280"
+        height="720"
+        alt=""
+      />
+      <span
+        ><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"
+          ><path fill="currentColor" d="M2 1v12l11-6Z"></path></svg
+        >watch the recap <svg
+          width="14"
+          height="14"
+          class="out"
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          stroke="currentColor"
+          stroke-width="1.5"
+          fill="none"><path d="M3 13 13 3M4 3h9v9"></path></svg
+        ></span
+      >
+    </a>
+    <a class="accent" href="https://community.vercel.com/hackathons/zero-to-agent"
+      >see the projects <svg
+        width="14"
+        height="14"
+        class="out"
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        stroke="currentColor"
+        stroke-width="1.5"
+        fill="none"><path d="M3 13 13 3M4 3h9v9"></path></svg
+      ></a
+    >
+    <section>
+      <div class="plinth extra"><Sprite name="orbit" /></div><h2 class="article-title">
+        what we built
+      </h2>
+      <p>one agent per person. no teams. the London stop of zero to agent had three tracks.</p>
+      <details>
+        <summary>vercel workflow (wdk)</summary><p>
+          long-running agents that survive crashes, resume after deploys and pause for minutes or
+          months.
+        </p>
+      </details>
+      <details>
+        <summary>v0 + mcps</summary><p>
+          an AI app or agent built with v0 that connects to at least one MCP server.
+        </p>
+      </details>
+      <details>
+        <summary>chatsdk agents</summary><p>
+          agents that work across Slack, Discord, Teams and GitHub with AI SDK, AI Gateway and
+          ChatSDK.
+        </p>
+      </details>
+      <p class="resources">
+        <a href="https://vercel.notion.site/02agentresources"
+          >track resources <svg
+            width="14"
+            height="14"
+            class="out"
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            stroke="currentColor"
+            stroke-width="1.5"
+            fill="none"><path d="M3 13 13 3M4 3h9v9"></path></svg
+          ></a
+        >
+        <a href="/events/zero-to-agent"
+          >original brief <svg
+            width="14"
+            height="14"
+            class="out"
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            stroke="currentColor"
+            stroke-width="1.5"
+            fill="none"><path d="M3 13 13 3M4 3h9v9"></path></svg
+          ></a
+        >
+      </p>
+    </section>
+    <section>
+      <h2>thank you for building.</h2>
+      <p>
+        huge thanks to <a class="mark" href="https://vercel.com/"
+          ><Image src={vercel} alt="" width={32} height={32} />Vercel</a
+        >, <a class="mark" href="https://mubit.ai/"
+          ><Image src={mubit} alt="" width={32} height={32} />Mubit</a
+        >, <a class="mark" href="https://brightdata.com/"
+          ><Image src={brightdata} alt="" width={32} height={32} />Bright Data</a
+        >, <a class="mark" href="https://coderabbit.ai/"
+          ><Image src={coderabbit} alt="" width={32} height={32} />CodeRabbit</a
+        >, Halkin & <a href="https://swiftfood.uk/">Swift Food</a> for making it real — and to everyone
+        who showed up and shipped.
+      </p>
+      <a class="accent" href="/events">come to the next one <span aria-hidden="true">→</span></a>
+    </section>
+  </article>
+</PixelLayout>
