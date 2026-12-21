@@ -364,6 +364,7 @@ main,
 nav a {
   font-size: 14px;
 }
+.heading::after,
 .city,
 .hills {
   position: absolute;
@@ -374,9 +375,19 @@ nav a {
   pointer-events: none;
   image-rendering: pixelated;
 }
-.city {
+.city,
+.heading::after {
   top: 0;
   height: calc(var(--level) + var(--river));
+}
+/* Soften the skyline and passing bus behind the title, leaving both edges clear. */
+.busway {
+  z-index: -1;
+}
+.heading::after {
+  content: "";
+  background: radial-gradient(ellipse 40% 62% at 45% 57%, var(--background) 22%, transparent);
+  opacity: 0.3;
 }
 .hills {
   height: 248px;
