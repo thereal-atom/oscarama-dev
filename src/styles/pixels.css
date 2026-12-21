@@ -383,6 +383,7 @@ nav a {
 /* Soften the skyline and passing bus behind the title, leaving both edges clear. */
 .busway {
   z-index: -1;
+  opacity: 0.8;
 }
 .heading::after {
   content: "";
@@ -603,7 +604,7 @@ strong img,
   pointer-events: none;
   width: 100%;
   height: 100%;
-  opacity: 0.68;
+  opacity: 0.48;
 }
 .cover-art,
 .story section,
@@ -663,7 +664,7 @@ strong img,
 /* Keep each illustration away from both the column and the screen edge. */
 :root {
   --side: min(calc((100vw - 720px) * 0.265), 310px);
-  --size: clamp(56px, 5.45vw, 84px);
+  --size: clamp(54px, 4.95vw, 76px);
 }
 .satellite {
   position: absolute;
@@ -671,7 +672,7 @@ strong img,
   left: calc(100% + var(--side));
   width: var(--size);
   transform: translate(-50%, -50%);
-  opacity: 0.63;
+  opacity: 0.43;
   display: block;
 }
 .satellite svg {
@@ -720,7 +721,7 @@ strong img,
     top: 12px;
     transform: translateY(-50%);
     width: 42px;
-    opacity: 0.67;
+    opacity: 0.49;
   }
   .story .satellite.rocket {
     width: 38px;
@@ -740,7 +741,7 @@ strong img,
     margin-top: 12px;
   }
   .story .satellite {
-    width: 39px;
+    width: 37px;
   }
   .story section h2 {
     padding-right: 48px;
@@ -775,6 +776,7 @@ strong img,
   from {
     transform: translateX(calc(-1 * var(--length)));
   }
+  75%,
   to {
     transform: translateX(var(--span));
   }
@@ -798,7 +800,7 @@ strong img,
     transform: translate(0, 0);
   }
   50% {
-    transform: translate(2px, -3px);
+    transform: translate(1px, -2px);
   }
 }
 /* The rocket carries the whole flame. Only the tip flickers in place. */
@@ -838,7 +840,7 @@ strong img,
   }
   65%,
   100% {
-    opacity: 0.14;
+    opacity: 0.38;
   }
 }
 @keyframes twinkle {
@@ -873,28 +875,29 @@ strong img,
 @media (prefers-reduced-motion: no-preference) {
   .busway svg {
     left: 0;
-    animation: crossBridge var(--period) steps(var(--count), end) var(--phase) infinite;
+    /* Keep the crossing speed and starting position, then leave the bridge empty for a beat. */
+    animation: crossBridge calc(var(--period) / 0.75) steps(var(--count), end) var(--phase) infinite;
   }
   .cinders .flame {
     animation: flame 1.7s steps(3, end) infinite;
   }
   .satellite .cursor {
-    animation: cursor 2.8s steps(1, end) infinite;
+    animation: cursor 3.8s steps(1, end) infinite;
   }
   .satellite .steam {
-    animation: steam 4.5s steps(5, end) -1.3s infinite;
+    animation: steam 5.8s steps(5, end) -1.3s infinite;
   }
   .satellite .plume {
-    animation: exhaust 1.45s steps(3, end) infinite;
+    animation: exhaust 1.9s steps(3, end) infinite;
   }
   .satellite.rocket svg {
-    animation: travel 10s steps(4, end) -4s infinite;
+    animation: travel 14s steps(4, end) -4s infinite;
   }
   .satellite .glint {
-    animation: twinkle 8.5s steps(4, end) -5s infinite;
+    animation: twinkle 12s steps(4, end) -5s infinite;
   }
   .satellite .rimglow {
-    animation: orbitLight 8s steps(6, end) -1s infinite;
+    animation: orbitLight 11s steps(6, end) -1s infinite;
   }
 }
 html[data-still] :is(.satellite, .busway, .cinders) *,
