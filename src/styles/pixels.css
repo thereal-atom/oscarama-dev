@@ -790,13 +790,13 @@ strong img,
     transform: translate(2px, -3px);
   }
 }
+/* The rocket carries the whole flame. Only the tip flickers in place. */
 @keyframes exhaust {
   0%,
   100% {
     opacity: 0.86;
   }
   30% {
-    transform: translate(-1px, 1px);
     opacity: 0.62;
   }
   67% {
