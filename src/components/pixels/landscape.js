@@ -1,3 +1,5 @@
+import { scheduleMeteors } from "./meteors.js";
+
 // One continuous pixel grid for the skyline, the bridge and the reflections.
 // The type stays on the DOM layer. Measure its right edge to give tall buildings clearance.
 function landscape(canvas) {
@@ -698,6 +700,7 @@ const playIcon = '<path d="M4 2h2v1h2v2h2v1h2v1h2v2h-2v1h-2v1H8v2H6v1H4z"/>';
 
 function setPause(paused) {
   document.documentElement.toggleAttribute("data-still", paused);
+  scheduleMeteors();
   const label = paused ? "resume motion" : "pause motion";
   motionButton.setAttribute("aria-label", label);
   motionButton.querySelector("span").textContent = label;
