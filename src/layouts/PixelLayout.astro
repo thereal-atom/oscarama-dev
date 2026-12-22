@@ -49,6 +49,7 @@ const events = Astro.url.pathname.startsWith("/events");
     </header>
   </Fragment>
   <main id="main" tabindex="-1"><slot /></main>
+  <canvas id="meteors" aria-hidden="true" hidden></canvas>
   <button class="motion" type="button" aria-label="pause motion"
     ><span>pause motion</span><svg
       width="16"

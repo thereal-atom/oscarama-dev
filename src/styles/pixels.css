@@ -606,6 +606,12 @@ strong img,
   height: 100%;
   opacity: 0.48;
 }
+#meteors {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+}
 .cover-art,
 .story section,
 .plinth {
