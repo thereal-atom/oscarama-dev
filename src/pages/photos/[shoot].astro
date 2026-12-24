@@ -1,0 +1,187 @@
+---
+import type { InferGetStaticPropsType } from "astro";
+import Posthog from "@/components/posthog.astro";
+import Bits from "@/components/photos/Bits.astro";
+import { icons } from "@/components/photos/bits";
+import Viewer from "@/components/photos/Viewer.astro";
+import { loadSelects } from "@/components/photos/derive";
+import { schemes } from "@/components/photos/schemes";
+import { clients } from "@/data/photos";
+
+export async function getStaticPaths() {
+  const { picks, viewerData, shotIndex } = await loadSelects();
+  return clients.map((client, i) => {
+    const start = Math.floor(i * picks.length / clients.length);
+    const frames = [...picks.slice(start), ...picks.slice(0, start)].slice(0, 7);
+    const slides = frames.map((frame) => viewerData[shotIndex.get(frame.id)!]);
+    const next = clients[(i + 1) % clients.length];
+    return { params: { shoot: client.slug }, props: { client, frames, slides, next } };
+  });
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { client, frames, slides, next } = Astro.props;
+const theme = schemes["orange-dark"];
+const [headline, ...pixelWords] = client.title.split(" ");
+const number = (n: number) => String(n).padStart(2, "0");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content={theme.ink} />
+    <title>{client.title} / {client.name} — Oscar Falemara</title>
+    <meta name="description" content={`A sample ${client.name} shoot featuring frames from Oscar’s photography selects.`} />
+    <Posthog />
+    <link rel="icon" href="/photos/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter+Tight:wght@500;800;900&display=swap" />
+  </head>
+  <body>
+    <div class="folio" data-viewer-background>
+      <header>
+        <a class="wordmark" href="/photos/"><img src="/photos/favicon.svg" width="36" height="36" alt="" /> Oscar Falemara</a>
+        <a class="back" href="/photos/#clients">← Shot for</a>
+      </header>
+      <main>
+        <section class="spread" aria-labelledby="title">
+          <div class="poster">
+            <div class="imprint">
+              <img src={client.name === "SPACEXAI" ? "/photos/spacexai-mark.svg" : client.logo.src} alt="" />
+              <span>Shot for <b>{client.name}</b></span>
+            </div>
+            <h1 id="title" aria-label={client.title}>
+              <span aria-hidden="true">{headline}</span>
+              {pixelWords.length > 0 && <Bits text={pixelWords.join(" ")} class="pixel-title" />}
+            </h1>
+            <p class="summary">{client.brief}</p>
+          </div>
+          {frames[0] && (
+            <figure class="cover">
+              <a href={frames[0].src} data-shot="0" aria-label="Open cover photograph">
+                <img src={frames[0].src} width={frames[0].width} height={frames[0].height}
+                  alt={frames[0].caption} fetchpriority="high" />
+                <span class="expand"><Bits rows={icons.out} /></span>
+              </a>
+              <figcaption><span>Cover frame</span><span>01 / {number(frames.length)}</span></figcaption>
+            </figure>
+          )}
+        </section>
+        <dl class="facts">
+          <div><dt>Format</dt><dd>{client.format}</dd></div>
+          <div><dt>Location</dt><dd>{client.location}</dd></div>
+          <div><dt>Edition</dt><dd>Mock shoot</dd></div>
+        </dl>
+        {frames.length > 1 && (
+          <section class="sheet" aria-labelledby="sheet-title">
+            <div class="sheet-heading">
+              <Bits rows={icons.camera} />
+              <h2 id="sheet-title">Contact sheet</h2>
+            </div>
+            <div class="prints">
+              {frames.slice(1).map((frame, i) => (
+                <figure>
+                  <a href={frame.src} data-shot={i + 1} aria-label={frame.caption || `Open frame ${i + 2}`}>
+                    <img src={frame.thumb} srcset={`${frame.thumb} ${frame.thumbWidth}w, ${frame.src} ${frame.srcWidth}w`}
+                      sizes="(min-width: 800px) 53vw, 100vw"
+                      width={frame.width} height={frame.height} alt="" loading="lazy" decoding="async" />
+                    <span class="expand"><Bits rows={icons.out} /></span>
+                  </a>
+                  <figcaption><span>Frame {number(i + 2)}</span><span>{frame.caption}</span></figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+      <footer>
+        <a href={`/photos/${next.slug}/`}>
+          <span class="label">Next shoot / {next.name}</span>
+          <strong>{next.title}</strong><Bits rows={icons.right} />
+        </a>
+      </footer>
+    </div>
+    <Viewer viewerData={slides} bookHref="/photos/#contact" display='"Inter Tight", sans-serif' />
+  </body>
+</html>
+
+<style define:vars={{ paper: theme.paper, ink: theme.ink, accent: theme.accent }}>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--ink); color: var(--paper);
+    font-family: "Inter Tight", Arial, sans-serif;
+    --mono: "Geist Mono", ui-monospace, monospace;
+    --blue: var(--accent);
+    --gutter: clamp(16px, 3vw, 48px);
+  }
+  a { color: inherit; text-decoration: none; }
+  a:focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }
+  figure, h1, h2, p, dl, dd { margin: 0; }
+  .folio { max-width: 1800px; margin: auto; }
+  header, figcaption, dt, .label, .imprint {
+    font: 500 .75rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .045em;
+  }
+  header { display: flex; justify-content: space-between; background: var(--paper); color: var(--ink); border-bottom: 2px solid var(--ink); }
+  header a { display: flex; align-items: center; gap: 12px; padding: 7px var(--gutter); }
+  header .wordmark { font: 900 1.05rem/1 "Inter Tight", Arial, sans-serif; letter-spacing: -.03em; }
+  .back { border-left: 1px solid; }
+  header a:hover { background: var(--accent); }
+  .spread { display: grid; grid-template-columns: 1fr 1fr; }
+  .poster {
+    container-type: inline-size; min-width: 0; padding: var(--gutter);
+    display: flex; flex-direction: column; align-items: flex-start; gap: clamp(20px, 3vw, 52px);
+    background-image: linear-gradient(#ff3b1f2a 1px, transparent 1px), linear-gradient(90deg, #ff3b1f2a 1px, transparent 1px);
+    background-size: clamp(32px, 4vw, 72px) clamp(32px, 4vw, 72px);
+  }
+  .imprint { display: flex; align-items: center; gap: 12px; }
+  .imprint img { width: 52px; height: 38px; object-fit: contain; filter: brightness(0) invert(1); }
+  .imprint b { display: block; }
+  h1 { width: 100%; margin: auto 0; text-transform: uppercase; color: var(--accent); }
+  h1 span { display: block; font-size: 22cqw; font-weight: 900; line-height: .88; letter-spacing: -.065em; }
+  h1 :global(.pixel-title) { display: block; fill: var(--paper); width: auto; height: 15cqw; max-width: 100%; margin-top: 2cqw; shape-rendering: crispEdges; }
+  .summary { max-width: 36ch; font-size: clamp(1.05rem, 1.5vw, 1.6rem); line-height: 1.32; background: var(--ink); }
+  .cover { min-width: 0; display: grid; grid-template-rows: 1fr auto; background: var(--accent); color: var(--ink); padding: clamp(10px, 1.3vw, 22px); }
+  figure a { position: relative; display: block; cursor: zoom-in; }
+  .cover a { min-height: clamp(340px, 32vw, 580px); }
+  .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .expand { display: grid; place-items: center; position: absolute; right: 0; bottom: 0; padding: 12px; color: var(--paper); background: var(--ink); }
+  .expand :global(svg) { width: 16px; fill: currentColor; }
+  figure a:is(:hover,:focus-visible) .expand { background: var(--paper); color: var(--ink); }
+  figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0 0; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--paper); color: var(--ink); }
+  .facts div { padding: 16px var(--gutter); border: 1px solid var(--ink); }
+  dd { margin-top: 4px; font-size: clamp(1rem, 2.2vw, 2.4rem); font-weight: 800; letter-spacing: -.04em; }
+  .sheet { padding: var(--gutter); }
+  .sheet-heading { display: flex; gap: 1.4vw; align-items: center; margin: 0 0 var(--gutter); }
+  .sheet-heading :global(svg) { width: clamp(32px, 7vw, 100px); fill: var(--paper); }
+  :global(.bm .ac) { fill: var(--accent); }
+  :global(.photo-loader .bm) { width: calc(var(--bw) * var(--p)); height: calc(var(--bh) * var(--p)); fill: currentColor; }
+  h2, footer strong { font-size: clamp(2.4rem, 8vw, 9rem); font-weight: 900; line-height: .95; text-transform: uppercase; letter-spacing: -.06em; }
+  .prints { display: grid; gap: var(--gutter); grid-template-columns: repeat(12, minmax(0,1fr)); align-items: start; }
+  .prints figure { grid-column: span 5; border-top: 1px solid var(--accent); padding-top: 9px; }
+  .prints figure:nth-child(4n + 1), .prints figure:nth-child(4n) { grid-column: span 7; }
+  .prints img { display: block; width: 100%; height: auto; }
+  .prints figcaption { color: var(--paper); }
+  .prints figcaption span:first-child { white-space: nowrap; color: var(--accent); }
+  .prints figcaption span:last-child { text-align: right; text-transform: none; }
+  footer { background: var(--accent); color: var(--ink); }
+  footer a { padding: var(--gutter); display: grid; gap: 8px; grid-template-columns: 1fr auto; align-items: center; }
+  footer .label { grid-column: span 2; }
+  footer :global(.bm) { width: clamp(28px, 6vw, 86px); fill: currentColor; }
+  footer a:is(:hover,:focus-visible) { background: var(--paper); }
+  @media(max-width: 799px) {
+    .spread { grid-template-columns: 1fr; }
+    .cover a { min-height: 0; aspect-ratio: 4/3; }
+    .summary { max-width: 44ch; }
+    .prints { grid-template-columns: 1fr; }
+    .prints figure:nth-child(n) { grid-column: auto; }
+  }
+  @media(max-width: 479px) {
+    .facts { grid-template-columns: 1fr; }
+    .facts div { display: flex; align-items: baseline; justify-content: space-between; border-width: 0 0 1px; padding: 8px var(--gutter); }
+    dd { margin: 0; }
+  }
+</style>

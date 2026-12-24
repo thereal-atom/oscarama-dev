@@ -49,5 +49,6 @@ export async function loadSelects() {
     for (let i = 0; i < max; i++) for (const e of events) if (e.shots[i]) out.push({ ...e.shots[i], event: e });
     return out;
   })();
-  return { heroPhoto, hasPortfolio, mixed, viewerData, shotIndex, openingRow };
+  const picks = hasPortfolio ? mixed : mixed.slice(0, 24);
+  return { heroPhoto, hasPortfolio, mixed, picks, viewerData, shotIndex, openingRow };
 }

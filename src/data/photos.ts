@@ -115,10 +115,31 @@ import vercel from "@/assets/logos/vercel.png";
 import corgi from "@/assets/logos/corgi.png";
 import cognition from "@/assets/logos/cognition.svg";
 
+// Mock shoot briefs. Each gallery currently borrows frames from the portfolio selects.
 export const clients = [
-  { name: "SPACEXAI", logo: spacexai },
-  { name: "OpenAI", logo: openai },
-  { name: "Vercel", logo: vercel },
-  { name: "Corgi", logo: corgi },
-  { name: "Cognition", logo: cognition },
+  {
+    name: "SPACEXAI", logo: spacexai, slug: "spacexai-after-hours", title: "After hours",
+    format: "Team portraits", location: "East London",
+    brief: "An evening portrait session on the workshop floor. The brief was to leave the benches exactly as the team had left them.",
+  },
+  {
+    name: "OpenAI", logo: openai, slug: "openai-build-night", title: "Build night",
+    format: "Hackathon", location: "King’s Cross, London",
+    brief: "Four hours to take a sketch to a working demo. I followed the builders from the first scribbles to the last laptop passed around the room.",
+  },
+  {
+    name: "Vercel", logo: vercel, slug: "vercel-preview-deploy", title: "Preview deploy",
+    format: "Demo night", location: "Soho, London",
+    brief: "A small stage and a new deployment every ten minutes. A set for the speakers, with a few frames saved for the conversations by the door.",
+  },
+  {
+    name: "Corgi", logo: corgi, slug: "corgi-launch-party", title: "Launch party",
+    format: "Launch", location: "Clerkenwell, London",
+    brief: "The founders wanted to remember who was in the room on launch day. I stayed from soundcheck until the last friends headed home.",
+  },
+  {
+    name: "Cognition", logo: cognition, slug: "cognition-office-hours", title: "Office hours",
+    format: "Studio visit", location: "Shoreditch, London",
+    brief: "An afternoon inside the team’s workspace. Desks, whiteboard sessions and a round of portraits by the one window that caught the late light.",
+  },
 ];
