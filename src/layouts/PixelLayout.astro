@@ -29,7 +29,7 @@ const events = Astro.url.pathname.startsWith("/events");
           ><Image src={portrait} alt="" width={64} height={64} loading="eager" /></a
         >
         <a
-          href="/events"
+          href="/events/"
           aria-current={events
             ? Astro.url.pathname.replace(/\/$/, "") === "/events"
               ? "page"

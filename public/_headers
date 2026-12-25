@@ -1,0 +1,4 @@
+# Astro reserves this directory for content-hashed build output.
+# Leave HTML, server islands and mutable public URLs on the default revalidation policy.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

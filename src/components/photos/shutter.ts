@@ -25,7 +25,7 @@ function loadSample(c: AudioContext) {
 }
 try { muted = localStorage.getItem("fable-mute") === "1"; } catch {}
 
-function ac() {
+function ac(prepare = false) {
   if (!ctx) {
     ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
     master = ctx.createDynamicsCompressor();
@@ -37,7 +37,8 @@ function ac() {
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === "suspended") ctx.resume();
+  if (prepare && ctx.state === "running") ctx.suspend();
+  if (!prepare && ctx.state === "suspended") ctx.resume();
   loadSample(ctx);
   return ctx;
 }
@@ -107,11 +108,16 @@ function paint() {
 let wired = false;
 export function wireMute() {
   if (wired) return; wired = true;
-  // decode the sample on the first touch/press anywhere (an AudioContext needs a user gesture)
-  fetchSample().catch(() => {});
-  const warm = () => { try { ac(); } catch {} };
-  addEventListener("pointerdown", warm, { once: true, capture: true });
-  addEventListener("keydown", warm, { once: true, capture: true });
+  // Decode near the gallery. Keep the context suspended until a gesture.
+  const gallery = document.querySelector("[aria-label='selected photos']");
+  if (gallery && !muted) {
+    const warm = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      warm.disconnect();
+      try { ac(true); } catch {}
+    });
+    warm.observe(gallery);
+  }
   document.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest?.("[data-mute]");
     if (!b) return;

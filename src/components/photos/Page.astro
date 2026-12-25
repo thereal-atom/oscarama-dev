@@ -1,4 +1,7 @@
 ---
+import "@fontsource/caveat/latin-600.css";
+import inter from "@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2?url";
+import mono from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 import PhotoLoader from "./PhotoLoader.astro";
 import Viewer from "@/components/photos/Viewer.astro";
 import Posthog from "@/components/posthog.astro";
@@ -91,10 +94,17 @@ const pd = pack(16, (i, portrait) => {
   return ([[[9, 6], [6, 4], [3, 2]], [[7, 5], [6, 4], [3, 2]], [[6, 4], [3, 2]], [[6, 4], [3, 2]]] as Size[][])[i % 4];
 });
 const area = (b: Box) => `${b.r + 1}/${b.c + 1}/span ${b.h}/span ${b.w}`;
+// A wide photo in a tall slot needs enough source pixels to cover the height.
+function slot(box: Box, cols: number, gutter: number, aspect: number) {
+  const fraction = Math.max(box.w - 0.2, (box.h - 0.2) * aspect) / cols;
+  return `calc(${(100 * fraction).toFixed(2)}vw - ${(gutter * fraction).toFixed(2)}px)`;
+}
+const heroMobile = "calc(96.67vw - 15.47px)";
+const heroDesktop = "calc(23.75vw - 6.18px)";
 const pad = (n: number) => String(n).padStart(2, "0");
 
 const lead = hasPortfolio ? (mixed.find((s) => s.height > s.width) ?? mixed[0]) : { ...events[2].shots[4], event: events[2] }; // a portrait frame beside the headline
-const L = Array.from({ length: 17 }, (_, i) => i);
+const L = Array.from({ length: 16 }, (_, i) => i);
 
 const links = [
   { href: "#about", t: "About" },
@@ -140,7 +150,7 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
   <head>
     <meta charset="UTF-8" />
     <Posthog />
-    <noscript><style is:inline>.photo-loader{display:none}</style></noscript>
+    <noscript><style is:inline>.photo-loader,img[data-srcset]{display:none!important}</style></noscript>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content={paper} />
     <title>{pageTitle}</title>
@@ -163,11 +173,18 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
     <link rel="icon" type="image/svg+xml" href="/photos/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/photos/favicon-32.png" />
     <link rel="apple-touch-icon" href="/photos/apple-touch-icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.sanity.io" />
+    {heroPhoto && (
+      <>
+        <link rel="preload" as="image" media="(width < 900px)" imagesrcset={heroPhoto.mobile} imagesizes={heroMobile} fetchpriority="high" />
+        <link rel="preload" as="image" media="(min-width:900px)" imagesrcset={heroPhoto.desktop} imagesizes={heroDesktop} fetchpriority="high" />
+      </>
+    )}
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-    <link rel="preconnect" href="https://cdn.sanity.io" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;800;900&family=Geist+Mono:wght@400;500&family=Caveat:wght@600&display=swap" rel="stylesheet" />
+    <style is:inline set:html={`
+      @font-face{font-family:"Inter Tight";font-weight:100 900;src:url("${inter}") format("woff2");font-display:swap}
+      @font-face{font-family:"Geist Mono";font-weight:100 900;src:url("${mono}") format("woff2");font-display:swap}
+    `} />
     <style is:inline>
       @font-face{font-family:"Geist Pixel";src:url("https://cdn.jsdelivr.net/npm/geist@1.9.2/dist/fonts/geist-pixel/GeistPixel-Square.woff2") format("woff2");font-display:swap}
       :root{--base:6;--gut:16px;--pad:8px;--inset:2px;
@@ -204,6 +221,7 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
       .g::before{content:"";position:absolute;inset:0;pointer-events:none;background:var(--row-rules)}
       /* column rules (drawn) */
       .vl{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+      @media (max-width:899px){.vl i:nth-child(n+7){display:none}}
       .vl i{position:absolute;top:0;bottom:0;width:1px;background:var(--line);left:calc(var(--i) * 100% / var(--cols));transform-origin:top}
       .js .vl i{transform:scaleY(0);transition:transform 1s cubic-bezier(.3,.7,.1,1);transition-delay:calc(var(--i) * 40ms)}
       .js .g::before{clip-path:inset(0 100% 0 0);transition:clip-path 1s cubic-bezier(.3,.7,.1,1)}
@@ -226,7 +244,8 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
       .lab b{font-weight:500;color:var(--hi)}
       /* display type: cap-height = k modules, sitting exactly on the row rules */
       /* the cycling hero word: shrinks to fit its columns (sitting on the same baseline); the canvas draws the pixel wipe */
-      .rot .w{display:inline-block}
+      .rot .w,.rot .measure span{display:inline-block}
+      .rot .measure{position:absolute;inset:0;visibility:hidden;overflow:hidden;pointer-events:none}
       .rot canvas{position:absolute;left:0;top:0;pointer-events:none}
       .cap{font:900 calc(var(--r) * 1.3755 * var(--k,1))/calc(var(--r) * var(--k,1)) var(--sans);letter-spacing:-.04em;text-transform:uppercase;white-space:nowrap;padding-left:.035em;color:var(--hi);display:block}
       @media (min-width:900px){.cap{--k:2}}
@@ -339,7 +358,7 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
 
       /* ── footer ── */
       .mailw{display:flex;align-items:center;padding:0 var(--pad);background:var(--bg);box-shadow:inset 0 1px var(--line)}
-      .mail{font:400 30px/1 var(--px);color:var(--blue);white-space:nowrap;letter-spacing:-.03em}
+      .mail{flex:none;font:400 30px/1 var(--px);color:var(--blue);white-space:nowrap;letter-spacing:-.03em}
       .mailw:hover,.mailw:focus-visible{background:var(--blue)}
       .mailw:hover .mail,.mailw:focus-visible .mail{color:var(--on-a)}
       .big{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;font:900 clamp(32px,5cqw,84px)/.9 var(--sans);letter-spacing:-.04em;text-transform:uppercase}
@@ -377,7 +396,7 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
   </head>
   <body>
     <div class="page">
-      <div class="rl mono" id="rl" aria-hidden="true"><b id="rl-s">A</b>{L.slice(0, 16).map((i) => <i>{pad(i + 1)}</i>)}</div>
+      <div class="rl mono" id="rl" aria-hidden="true"><b id="rl-s">A</b>{L.map((i) => <i>{pad(i + 1)}</i>)}</div>
       <div class="body" id="body">
         <div class="rr" id="rr" aria-hidden="true"></div>
 
@@ -391,7 +410,7 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
           <a class="c soc mono dk" href="#contact" style="--ad:1/15/span 1/span 2">Contact me →</a>
           <h1 style="display:contents" aria-label={`Oscar shoots ${words.slice(0, -1).join(" ").replaceAll(".", ",")} and ${words[words.length - 1]}`}>
             {["Oscar", "shoots"].map((t, i) => <span class="cap" aria-hidden="true" style={`--am:${2 + i}/1/span 1/span 6;--ad:${2 + i * 2}/1/span 2/span 12`}>{t}</span>)}
-            <span class="cap rot" id="rot" aria-hidden="true" data-words={JSON.stringify(words)} style="--am:4/1/span 1/span 6;--ad:6/1/span 2/span 12"><span class="w">{words[0]}</span><canvas></canvas></span>
+            <span class="cap rot" id="rot" aria-hidden="true" data-words={JSON.stringify(words)} style="--am:4/1/span 1/span 6;--ad:6/1/span 2/span 12"><span class="w">{words[0]}</span><span class="measure">{words.map((word) => <span>{word}</span>)}</span><canvas></canvas></span>
           </h1>
           <p class="c mono lede mo" style="--am:5/1/span 1/span 6">Photo + video for startups and tech: mostly events, plus product shoots, launch videos and more. Based in {contact.basedIn}.</p>
           {links.map((l, i) => (
@@ -405,7 +424,10 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
           {heroPhoto ? (
             <div class="ph me" style="--am:10/1/span 4/span 6;--ad:2/13/span 6/span 4">
               <PhotoLoader />
-              <img src={heroPhoto.src} alt="Oscar Falemara holding a camera up to his eye" width={heroPhoto.width} height={heroPhoto.height} style={`object-position:${heroPhoto.focus}`} decoding="async" fetchpriority="high" />
+              <picture>
+                <source media="(min-width:900px)" srcset={heroPhoto.desktop} sizes={heroDesktop} />
+                <img src={heroPhoto.src} srcset={heroPhoto.mobile} sizes={heroMobile} alt="Oscar Falemara holding a camera up to his eye" width={heroPhoto.width} height={heroPhoto.height} style={`object-position:${heroPhoto.focus}`} decoding="async" fetchpriority="high" />
+              </picture>
               <span class="me-tag" aria-hidden="true">oscarama</span>
               <svg class="me-arrow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M83 13 C 88 19, 82 25, 71 28 M71 28 l4.5 -0.6 M71 28 l1.6 -3.6" /></svg>
             </div>
@@ -419,7 +441,7 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
         </header>
 
         <section class="g t-ink" id="about" data-sec="B" style="--cm:3;--cd:8">
-          <div class="vl" aria-hidden="true">{L.map((i) => <i style={`--i:${i}`} />)}</div>
+          <div class="vl" aria-hidden="true">{L.slice(0, 8).map((i) => <i style={`--i:${i}`} />)}</div>
           <p class="c lab mono" style="--am:1/1/span 1/span 3;--ad:1/1/span 1/span 8"><span>B — Who's holding the camera</span></p>
           <p class="c say" data-snap style="--am:2/1/span var(--rs,7)/span 3;--ad:2/1/span var(--rs,4)/span 6"><span class="in" style="display:block">I'm Oscar. I've hosted <em>40+ events</em>, been to <em>100+ more</em>, and shot for teams like OpenAI and Vercel.</span></p>
           <p class="c body2" data-snap style="--am:auto/1/span var(--rs,3)/span 3;--ad:2/7/span var(--rs,4)/span 2"><span class="in" style="display:block">Organiser, guest, photographer: I've been all three, often on the same night. I know what the run sheet needs, which moments people actually share, and how to get them without getting in the way. Mostly startup and tech events, but product shoots, founder portraits, launch videos and other odd bits too.</span></p>
@@ -433,10 +455,11 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
         </section>
         <section class="g t-paper" data-sec="C" aria-label="selected photos" style="--cm:6;--cd:16">
           <div class="vl" aria-hidden="true">{L.map((i) => <i style={`--i:${i}`} />)}</div>
+          <template id="tile-loader"><PhotoLoader /></template>
           {picks.map((s, i) => (
             <a class="ph" href={s.src} data-shot={shotIndex.get(s.id)} aria-label={shotLabel(s) || `Open photo ${i + 1}`} style={`--am:${area(pm.out[i])};--ad:${area(pd.out[i])}`}>
-              <PhotoLoader />
-              <img src={s.thumb} srcset={s.thumb === s.src ? undefined : `${s.thumb} ${s.thumbWidth}w, ${s.src} ${s.srcWidth}w`} sizes={`(min-width:900px) ${(pd.out[i].w * 6.2).toFixed(0)}vw, ${(pm.out[i].w * 16).toFixed(0)}vw`} alt="" width={s.width} height={s.height} loading="lazy" decoding="async" />
+              <img data-srcset={s.srcset ?? s.thumb} sizes={`(min-width:900px) ${slot(pd.out[i], 16, 26, s.width / s.height)}, ${slot(pm.out[i], 6, 16, s.width / s.height)}`} alt="" width={s.width} height={s.height} decoding="async" />
+              <noscript><img src={s.thumb} alt="" width={s.width} height={s.height} loading="lazy" /></noscript>
               {shotLabel(s) && <span class="cp">{shotLabel(s)}</span>}
             </a>
           ))}
@@ -445,14 +468,14 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
         </section>
 
         <section class="g t-ink" id="clients" data-sec="D" style="--cm:2;--cd:6">
-          <div class="vl" aria-hidden="true">{L.map((i) => <i style={`--i:${i}`} />)}</div>
+          <div class="vl" aria-hidden="true">{L.slice(0, 6).map((i) => <i style={`--i:${i}`} />)}</div>
           <p class="c lab mono" style="--am:1/1/span 1/span 2;--ad:1/1/span 1/span 6"><span>D — Shot for</span></p>
           {clients.map((c, i) => <div class="c logo" style={`--am:${2 + Math.floor(i / 2) * 2}/${(i % 2) + 1}/span 2/span 1;--ad:2/${i + 1}/span 2/span 1`}><img class:list={{ sm: c.name === "SPACEXAI" }} src={S.dark && c.name === "SPACEXAI" ? "/photos/spacexai-mark.svg" : c.logo.src} alt={c.name} loading="lazy" style={S.dark ? "filter:brightness(0)" : undefined} /><span class="mono">{c.name}</span></div>)}
           <a class="c fill you" href="#contact" style="--am:6/2/span 2/span 1;--ad:2/6/span 2/span 1"><span class="mono">Your logo here</span><b>BOOK A SHOOT <span aria-hidden="true">→</span></b></a>
         </section>
 
         <section class="g t-paper" id="get" data-sec="E" style="--cm:2;--cd:4">
-          <div class="vl" aria-hidden="true">{L.map((i) => <i style={`--i:${i}`} />)}</div>
+          <div class="vl" aria-hidden="true">{L.slice(0, 4).map((i) => <i style={`--i:${i}`} />)}</div>
           <p class="c lab mono" style="--am:1/1/span 1/span 2;--ad:1/1/span 1/span 4"><span>E — What I shoot</span><b>mostly events, plus the rest</b></p>
           <h2 style="display:contents" aria-label="What I shoot">
             <span class="cap" aria-hidden="true" style="--am:2/1/span 1/span 2;--ad:2/1/span 2/span 4">What I</span>
@@ -538,39 +561,75 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
 
       document.addEventListener("click", (event) => {
         const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>("a[href]");
-        if (!link || link.hasAttribute("data-shot")) return;
+        if (!link || link.hasAttribute("data-shot") || link.id === "rv-original") return;
         const source = link.closest("[id='rv'], section[id], header[id], footer[id]")?.id ?? link.id;
         const destination = link.protocol === "mailto:" ? "email" : link.hash || link.hostname;
         capturePhotoEvent("link_clicked", { source, destination });
       });
 
       // ── photos pixel in once downloaded (see .ph img.ld) ──
+      // Native lazy loading can fetch several rows on slow connections before
+      // the portrait paints. Start at a shorter distance, including on hash entry.
+      const loader = $<HTMLTemplateElement>("tile-loader");
+      const nearby = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const img = entry.target as HTMLImageElement;
+          nearby.unobserve(img);
+          img.before(loader.content.cloneNode(true));
+          img.srcset = img.dataset.srcset!;
+          img.removeAttribute("data-srcset");
+        }
+      }, { rootMargin: "520px 0px" });
+      const tiles = document.querySelectorAll<HTMLImageElement>("img[data-srcset]");
+      function watchTiles() {
+        tiles.forEach((img) => nearby.observe(img));
+        stopWaiting.abort();
+      }
+      // On tall screens a tile can already be within the lookahead window.
+      // Scrolling and direct gallery entry take precedence over a stalled hero.
+      const hero = document.querySelector<HTMLImageElement>("#top .ph img");
+      const stopWaiting = new AbortController();
+      if (hero && !hero.complete && !location.hash && !scrollY) {
+        const options = { signal: stopWaiting.signal, passive: true };
+        hero.addEventListener("load", watchTiles, options);
+        hero.addEventListener("error", watchTiles, options);
+        addEventListener("scroll", watchTiles, options);
+      } else watchTiles();
+
       document.querySelectorAll<HTMLImageElement>(".ph img").forEach((img) => {
         const update = () => {
+          if (img.naturalWidth) img.closest("[data-shot]")?.querySelector(".photo-loader")?.remove();
           img.classList.toggle("ld", img.naturalWidth > 0);
           img.classList.toggle("failed", img.naturalWidth === 0);
         };
         img.addEventListener("load", () => { update(); img.classList.add("px"); });
         img.addEventListener("error", update);
-        if (img.complete) update();
+        if (!img.dataset.srcset && img.complete) update();
       });
 
-      // ── snap: text blocks grow in whole rows ──
-      const rowH = () => parseFloat(getComputedStyle(gs[0]).gridAutoRows) || 60;
-      function snap() {
-        const r = rowH();
-        document.querySelectorAll<HTMLElement>("[data-snap]").forEach((el) => {
-          const inn = el.querySelector<HTMLElement>(".in"); if (!inn) return;
-          const cs = getComputedStyle(el), own = inn.parentElement === el ? parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) : 0;
-          inn.style.alignSelf = "flex-start"; const h = inn.offsetHeight + own; inn.style.alignSelf = "";
-          el.style.setProperty("--rs", String(Math.max(1, Math.ceil((h - 1) / r))));
+      // Measure intrinsic text heights together after layout. The spans don't
+      // stretch to fill their rows, so writing --rs won't resize the text.
+      const blocks = [...document.querySelectorAll<HTMLElement>("[data-snap]")];
+      function snapRows() {
+        const row = parseFloat(getComputedStyle(gs[0]).gridAutoRows);
+        const spans = blocks.map((el) => {
+          const inner = el.querySelector<HTMLElement>(".in")!;
+          const style = getComputedStyle(el);
+          const padding = inner.parentElement === el ? parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) : 0;
+          return String(Math.max(1, Math.ceil((inner.offsetHeight + padding - 1) / row)));
         });
-        // row numbers down the margin
-        const rr = $("rr"), n = Math.round($("body").offsetHeight / r);
-        if (rr.childElementCount !== n) rr.innerHTML = Array.from({ length: n }, (_, i) => `<span>${String(i + 1).padStart(3, "0")}</span>`).join("");
+        blocks.forEach((el, i) => {
+          if (el.style.getPropertyValue("--rs") !== spans[i]) el.style.setProperty("--rs", spans[i]);
+        });
       }
+      // On deep entry, settle the rows before the browser scrolls to the
+      // fragment. Waiting for the first observer delivery can move it offscreen.
+      if (location.hash) snapRows();
+      const snap = new ResizeObserver(snapRows);
+      blocks.forEach((el) => snap.observe(el.querySelector(".in")!));
+      snap.observe(gs[0]);
       fitText($("mail"));
-      snap(); addEventListener("resize", snap); addEventListener("load", snap); (document as any).fonts?.ready.then(snap);
 
       // ── the grid draws itself, once per section ──
       const viewedSections = new Set<string>();
@@ -590,20 +649,32 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
 
       // ── sticky ruler re-divides to the current section's columns ──
       const ticks = [...$("rl").querySelectorAll<HTMLElement>("i")], letter = $("rl-s");
-      let curG: HTMLElement | null = null;
+      const rr = $("rr");
+      let sections: { top: number; cols: number; letter: string }[] = [];
+      let active: (typeof sections)[number] | undefined;
       function ruler() {
-        let g = gs[0];
-        for (const x of gs) { if (x.getBoundingClientRect().top <= 60) g = x; }
-        if (g === curG) return; curG = g;
-        const n = parseInt(getComputedStyle(g).getPropertyValue("--cols")) || 6;
-        const wide = g.offsetWidth / gs[0].offsetWidth; // the 7 + 9 pair shares the ruler
-        const total = wide < 0.9 ? 16 : n;
-        ticks.forEach((t, i) => t.classList.toggle("off", i >= total));
-        letter.textContent = g.dataset.sec ?? "";
+        const y = scrollY + 60;
+        const section = sections.findLast((item) => item.top <= y) ?? sections[0];
+        if (!section || section === active) return;
+        active = section;
+        ticks.forEach((t, i) => t.classList.toggle("off", i >= section.cols));
+        if (letter.textContent !== section.letter) letter.textContent = section.letter;
       }
-      let tick = false;
-      addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(() => { tick = false; ruler(); }); } }, { passive: true });
-      addEventListener("resize", () => { curG = null; ruler(); }); ruler();
+      // Cache document positions on layout changes. Scrolling needs no DOM measurements.
+      const measure = new ResizeObserver(() => {
+        const row = parseFloat(getComputedStyle(gs[0]).gridAutoRows);
+        const n = Math.round($("body").offsetHeight / row);
+        const width = gs[0].offsetWidth;
+        sections = gs.map((g) => ({
+          top: g.getBoundingClientRect().top + scrollY,
+          cols: g.offsetWidth < width * 0.9 ? 16 : parseInt(getComputedStyle(g).getPropertyValue("--cols")),
+          letter: g.dataset.sec ?? "",
+        }));
+        if (rr.childElementCount !== n) rr.innerHTML = Array.from({ length: n }, (_, i) => `<span>${String(i + 1).padStart(3, "0")}</span>`).join("");
+        ruler();
+      });
+      gs.forEach((g) => measure.observe(g));
+      addEventListener("scroll", ruler, { passive: true });
 
       new IntersectionObserver(([e]) => $("cta").classList.toggle("on", !e.isIntersecting && e.boundingClientRect.top < 0)).observe($("top"));
 
@@ -615,7 +686,6 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
       let submission: { id: string; timestamp: string; attempts: number } | undefined;
       function showContactStatus(message: string) {
         sent.textContent = message;
-        snap();
       }
       form.noValidate = true; // Capture each attempt before reporting a validation error.
       form.addEventListener("input", () => {
@@ -673,23 +743,37 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
       // ── hero: the last word cycles through a pixel wipe on the quarter-module ──
       const rot = $("rot"), word = rot.querySelector<HTMLElement>(".w")!, cv = rot.querySelector("canvas")!, cx = cv.getContext("2d")!;
       const words: string[] = JSON.parse(rot.dataset.words ?? "[]");
-      function fitWord() {
-        word.style.fontSize = "";
-        const avail = rot.clientWidth - parseFloat(getComputedStyle(rot).paddingLeft), w = word.offsetWidth;
-        if (w > avail) word.style.fontSize = (parseFloat(getComputedStyle(rot).fontSize) * avail / w) * 0.985 + "px";
+      let wi = 0, visible = false, busy = false;
+      const labels = [...rot.querySelectorAll<HTMLElement>(".measure span")];
+      let widths: number[] = [], sizes: string[] = [];
+      function setWord() {
+        word.textContent = words[wi];
+        word.style.fontSize = sizes[wi];
       }
-      fitWord(); addEventListener("resize", fitWord); (document as any).fonts?.ready.then(fitWord);
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      let wi = 0, visible = true, busy = false;
-      new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(rot);
+      const fit = new ResizeObserver(() => {
+        const style = getComputedStyle(rot);
+        const available = rot.clientWidth - parseFloat(style.paddingLeft);
+        widths = labels.map((el) => el.offsetWidth);
+        sizes = widths.map((w) => w > available ? parseFloat(style.fontSize) * available / w * 0.985 + "px" : "");
+        setWord();
+      });
+      [rot, ...labels].forEach((el) => fit.observe(el));
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      let cycle: number | undefined;
+      function schedule() {
+        clearInterval(cycle);
+        if (visible && !document.hidden && !reduced.matches && words.length > 1) cycle = window.setInterval(wipe, 2600);
+      }
+      new IntersectionObserver(([e]) => { visible = e.isIntersecting; schedule(); }).observe(rot);
+      document.addEventListener("visibilitychange", schedule);
+      reduced.addEventListener("change", schedule);
       const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
       function wipe() {
         if (busy || !visible || document.hidden) return; busy = true;
         const dpr = devicePixelRatio || 1, W = rot.clientWidth, H = rot.clientHeight;
+        const cs = parseFloat(getComputedStyle(gs[0]).gridAutoRows) / 4;
+        const oldW = widths[wi] + 4, newW = widths[(wi + 1) % words.length] + 4;
         cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const cs = rowH() / 4, oldW = word.offsetWidth + 4;
-        const next = words[(wi + 1) % words.length];
-        word.textContent = next; fitWord(); const newW = word.offsetWidth + 4; word.textContent = words[wi]; fitWord();
         const cols = Math.ceil(Math.min(W, Math.max(oldW, newW)) / cs), rows = Math.ceil(H / cs);
         const cells = shuffle(Array.from({ length: cols * rows }, (_, k) => k));
         cx.fillStyle = getComputedStyle(rot).color;
@@ -699,13 +783,12 @@ const ig = `https://www.instagram.com/${contact.instagram}/`, tw = `https://x.co
           cx.clearRect(0, 0, W, H);
           // phase 1 (0→1): pixels switch on over the old word · phase 2 (1→2): they switch off over the new one
           const on = p < 1 ? Math.floor(cells.length * p) : Math.floor(cells.length * Math.max(0, 2 - p));
-          if (p >= 1 && !swapped) { swapped = true; wi = (wi + 1) % words.length; word.textContent = words[wi]; fitWord(); shuffle(cells); }
+          if (p >= 1 && !swapped) { swapped = true; wi = (wi + 1) % words.length; setWord(); shuffle(cells); }
           for (let k = 0; k < on; k++) { const c = cells[k]; cx.fillRect((c % cols) * cs, Math.floor(c / cols) * cs, cs, cs); }
           if (p < 2) requestAnimationFrame(step); else { cx.clearRect(0, 0, W, H); busy = false; }
         };
         requestAnimationFrame(step);
       }
-      if (!still && words.length > 1) setInterval(wipe, 2600);
     </script>
   </body>
 </html>

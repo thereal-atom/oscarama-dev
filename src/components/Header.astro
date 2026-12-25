@@ -36,11 +36,15 @@ const socialLinks = [
           <Image
             src={oscaramaLogo}
             alt="oscarama"
+            width={32}
+            height={32}
+            densities={[1, 2, 3]}
+            loading="eager"
             class="w-8 h-8 rounded-sm max-[32rem]:w-6 max-[32rem]:h-6"
           />
         </a>
         <div class="flex flex-row items-center ml-8 gap-6 max-[32rem]:ml-4 max-[32rem]:gap-4">
-          <a href="/events" class="text-sm hover:opacity-70 transition-opacity max-[32rem]:text-xs"
+          <a href="/events/" class="text-sm hover:opacity-70 transition-opacity max-[32rem]:text-xs"
             >events</a
           >
           <!-- <a href="/chat" class="text-sm hover:opacity-70 transition-opacity max-[32rem]:text-xs"

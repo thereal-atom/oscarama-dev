@@ -6,8 +6,7 @@ export interface Shot {
   id: string;
   src: string;
   thumb: string;
-  thumbWidth: number;
-  srcWidth: number;
+  srcset?: string;
   width: number;
   height: number;
   caption: string;
@@ -60,8 +59,6 @@ export const events: EventShoot[] = raw.map(({ n, captions, ...e }, ei) => ({
       id: `${e.slug}-${i + 1}`,
       src: `https://picsum.photos/seed/${seed}/${w}/${h}`,
       thumb: `https://picsum.photos/seed/${seed}/${Math.round(w / 3)}/${Math.round(h / 3)}`,
-      thumbWidth: Math.round(w / 3),
-      srcWidth: w,
       width: w,
       height: h,
       caption: captions[i] ?? e.name,
@@ -82,14 +79,20 @@ export async function loadPortfolio() {
   const heroPhoto = (() => {
     const img = portfolio?.hero?.ref ? sanityImage(portfolio.hero.ref) : null;
     if (!img) return null;
-    const h = portfolio!.hero!.hotspot;
-    return { src: img.url(1600), width: img.width, height: img.height, focus: h ? `${(h.x * 100).toFixed(1)}% ${(h.y * 100).toFixed(1)}%` : "50% 50%" };
+    const { x = 0.5, y = 0.5 } = portfolio!.hero!.hotspot ?? {};
+    // The hero has a 0.1-module inset on each side of its grid area.
+    return {
+      src: img.url(800), width: img.width, height: img.height,
+      focus: `${x * 100}% ${y * 100}%`,
+      mobile: img.crop(5.8 / 3.8, x, y),
+      desktop: img.crop(3.8 / 5.8, x, y),
+    };
   })();
 
   const realShots = (portfolio?.photos ?? []).flatMap((p) => {
     const img = p.ref ? sanityImage(p.ref) : null;
     if (!img) return [];
-    const shot: Shot = { id: p._key, src: img.url(2400), thumb: img.url(800), thumbWidth: Math.min(800, img.width), srcWidth: Math.min(2400, img.width), width: img.width, height: img.height, caption: p.caption?.trim() ?? "" };
+    const shot: Shot = { id: p._key, src: img.url(2400), thumb: img.url(400), srcset: img.srcset(), width: img.width, height: img.height, caption: p.caption?.trim() ?? "" };
     return [{ ...shot, event: noEvent }];
   });
   const hasPortfolio = portfolio != null;
