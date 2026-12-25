@@ -4,7 +4,7 @@ import { posthogProjectToken } from "@/utils/posthog";
 
 <script define:vars={{ posthogProjectToken }}>
   !(function (t, e) {
-    var o, n, p, r;
+    var o, n;
     e.__SV ||
       ((window.posthog = e),
       (e._i = []),
@@ -16,11 +16,6 @@ import { posthogProjectToken } from "@/utils/posthog";
               t.push([e].concat(Array.prototype.slice.call(arguments, 0)));
             }));
         }
-        (((p = t.createElement("script")).type = "text/javascript"),
-          (p.async = !0),
-          (p.src =
-            s.api_host.replace(".i.posthog.com", "-assets.i.posthog.com") + "/static/array.js"),
-          (r = t.getElementsByTagName("script")[0]).parentNode.insertBefore(p, r));
         var u = e;
         for (
           void 0 !== a ? (u = e[a] = []) : (a = "posthog"),
@@ -45,9 +40,72 @@ import { posthogProjectToken } from "@/utils/posthog";
       }),
       (e.__SV = 1));
   })(document, window.posthog || []);
+  // Keep the SDK in charge of consent, persistence, pageviews and attribution.
+  // Its snippet normally drains captures before its asynchronous first pageview.
+  // Keep early site events in memory until that pageview, with their original URL/time.
+  const landing = location.href;
+  const started = new Date();
+  const pending = [];
+  let firstPage = true;
+  const host = "https://hedge.oscarama.dev";
   posthog.init(posthogProjectToken, {
-    api_host: "https://hedge.oscarama.dev",
+    api_host: host,
     ui_host: "https://eu.posthog.com",
     defaults: "2025-11-30",
+    disable_surveys: true,
+    loaded(client) {
+      if (client.has_opted_out_capturing()) {
+        pending.length = 0;
+        firstPage = false;
+        return;
+      }
+      const unsubscribe = client.on("eventCaptured", (event) => {
+        if (event.event !== "$pageview") return;
+        unsubscribe();
+        queueMicrotask(() => {
+          for (const args of pending.splice(0)) client.capture(...args);
+        });
+      });
+    },
+    before_send(event) {
+      if (event?.event === "$pageview" && firstPage) {
+        event.properties.$current_url = landing;
+        event.timestamp = started;
+        firstPage = false;
+      }
+      return event;
+    },
+  });
+
+  // init installs the snippet's queue methods, so intercept capture afterwards.
+  posthog.capture = (name, properties) => {
+    pending.push([name, { ...properties, $current_url: location.href }, { timestamp: new Date() }]);
+  };
+  function load() {
+    clearTimeout(fallback);
+    if (document.getElementById("posthog-sdk")) return;
+    const script = document.createElement("script");
+    script.id = "posthog-sdk";
+    script.async = true;
+    script.fetchPriority = "low";
+    script.onload = () => {
+      // Consent calls made while loading are processed after the SDK's loaded hook.
+      if (posthog.has_opted_out_capturing()) {
+        pending.length = 0;
+        firstPage = false;
+      }
+    };
+    script.onerror = () => {
+      pending.length = 0;
+      posthog.capture = () => {};
+    };
+    script.src = host + "/static/array.js";
+    document.head.append(script);
+  }
+  // Leave a paint between the eager images finishing and the optional SDK.
+  // A stalled dependency or a background tab must not defer it indefinitely.
+  const fallback = setTimeout(load, 10000);
+  addEventListener("load", () => requestAnimationFrame(() => requestAnimationFrame(load)), {
+    once: true,
   });
 </script>

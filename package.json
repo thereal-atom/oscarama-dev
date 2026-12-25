@@ -17,6 +17,9 @@
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.12",
     "@astrojs/svelte": "^7.2.4",
+    "@fontsource-variable/geist-mono": "^6.0.0",
+    "@fontsource-variable/inter-tight": "^6.0.0",
+    "@fontsource/caveat": "^6.0.0",
     "@tailwindcss/vite": "^4.1.18",
     "astro": "^5.16.6",
     "class-variance-authority": "^0.7.1",

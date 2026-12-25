@@ -1,5 +1,15 @@
 import { scheduleMeteors } from "./meteors.js";
 
+// The canvas itself retains the rendered pixels. A resize, late font or server
+// island may change the star field without changing either landscape.
+const painted = new WeakMap();
+function unchanged(canvas, inputs) {
+  const previous = painted.get(canvas);
+  if (previous && inputs.every((value, i) => value === previous[i])) return true;
+  painted.set(canvas, inputs);
+  return false;
+}
+
 // One continuous pixel grid for the skyline, the bridge and the reflections.
 // The type stays on the DOM layer. Measure its right edge to give tall buildings clearance.
 function landscape(canvas) {
@@ -7,6 +17,10 @@ function landscape(canvas) {
   const cssW = canvas.clientWidth,
     cssH = canvas.clientHeight;
   if (!cssW || !cssH) return;
+  const header = london ? document.querySelector("header").getBoundingClientRect() : null;
+  const root = getComputedStyle(document.documentElement);
+  const accent = root.getPropertyValue("--pixel-orange").trim().toLowerCase();
+  if (unchanged(canvas, [cssW, cssH, accent, header?.left, header?.width])) return;
   const mobile = cssW <= 600,
     pixel = mobile ? 1.5 : cssW < 870 ? 1.75 : 2;
   const w = Math.max(1, Math.round(cssW / pixel)),
@@ -15,8 +29,6 @@ function landscape(canvas) {
   const ctx = canvas.getContext("2d", { alpha: false });
   canvas.width = w;
   canvas.height = h;
-  const root = getComputedStyle(document.documentElement);
-  const accent = root.getPropertyValue("--pixel-orange").trim().toLowerCase();
 
   let seed = london ? 39182 : 1752;
   function rand() {
@@ -157,7 +169,7 @@ function landscape(canvas) {
     }
   }
   function londonNight() {
-    const col = document.querySelector("header").getBoundingClientRect();
+    const col = header;
     const margin = round(col.left / pixel);
     const labelEnd = margin + round((mobile ? 249 : 262) / pixel);
     const origin = mobile ? round(w * 0.5) - 29 : round(margin + (col.width * 0.45) / pixel);
@@ -597,6 +609,14 @@ function constellations() {
   const gutter = Math.max(0, Math.floor(content.left - 12));
   const top = (root.querySelector(".city")?.clientHeight || 14) - 14;
   const end = H - (root.querySelector(".hills")?.clientHeight || 0) + 12;
+  const offset = canvas.getBoundingClientRect().top;
+  const topOf = (selector) => {
+    const element = root.querySelector(selector);
+    return element ? Math.round(element.getBoundingClientRect().top - offset) : null;
+  };
+  const things = topOf(".things"),
+    shelf = topOf(".photoshelf");
+  if (unchanged(canvas, [W, H, gutter, top, end, things, shelf])) return;
   const ctx = canvas.getContext("2d");
   canvas.width = W;
   canvas.height = H;
@@ -637,10 +657,8 @@ function constellations() {
   }
   // A fading meteor and a small star pattern between the vignettes
   if (gutter > 133 && root.dataset.page === "home") {
-    const topOf = (element) =>
-      element.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
     const x = Math.round(gutter * 0.45),
-      y = Math.round(topOf(root.querySelector(".things")) + 20);
+      y = things + 20;
     for (let i = 3; i < 46; i++) {
       const j = Math.round(i * 0.49);
       spot(x + 2 * i, y - 2 * j, i < 22 ? 2 : 1, "#f49b70", 0.62 * (1 - i / 46));
@@ -650,10 +668,9 @@ function constellations() {
     sparkle(x, y, "#fc7a4b", "#fffacb");
     spot(x + 3, y - 2, 3, "#e7ad7b", 0.73);
     // The gallery loads separately and is absent when no photos are featured.
-    const shelf = root.querySelector(".photoshelf");
-    if (!shelf) return;
+    if (shelf === null) return;
     const ox = Math.round(W - gutter * 0.57),
-      oy = Math.round(topOf(shelf) + 27);
+      oy = shelf + 27;
     const stars = [
       [-47, -24],
       [-24, -17],
@@ -680,20 +697,38 @@ function constellations() {
       );
   }
 }
-if (window.ResizeObserver) new ResizeObserver(schedulePaint).observe(document.body);
-
-function paint() {
-  constellations();
-  for (const scene of document.querySelectorAll(".city,.hills")) landscape(scene);
-}
+const city = document.querySelector(".city");
+const hills = document.querySelector(".hills");
+let nearHills = false;
 let frame;
-function schedulePaint() {
-  cancelAnimationFrame(frame);
-  frame = requestAnimationFrame(paint);
+function paint() {
+  frame = null;
+  // The camera sprite arrives later with the PhotoStrip server island.
+  document
+    .querySelectorAll(".satellite, .busway, .cinders")
+    .forEach((element) => motion.observe(element));
+  constellations();
+  if (city) landscape(city);
+  if (nearHills) landscape(hills);
 }
+function schedulePaint() {
+  if (frame == null) frame = requestAnimationFrame(paint);
+}
+if (hills) {
+  new IntersectionObserver(
+    ([entry]) => {
+      nearHills = entry.isIntersecting;
+      if (nearHills) schedulePaint();
+    },
+    { rootMargin: "500px" }
+  ).observe(hills);
+}
+const motion = new IntersectionObserver((entries) => {
+  for (const entry of entries) entry.target.toggleAttribute("data-visible", entry.isIntersecting);
+});
+new ResizeObserver(schedulePaint).observe(document.body);
 window.addEventListener("resize", schedulePaint);
-document.fonts.ready.then(schedulePaint);
-paint();
+schedulePaint();
 const motionButton = document.querySelector(".motion");
 const pauseIcon = '<path d="M3 3h3v10H3zm7 0h3v10h-3z"/>';
 const playIcon = '<path d="M4 2h2v1h2v2h2v1h2v1h2v2h-2v1h-2v1H8v2H6v1H4z"/>';

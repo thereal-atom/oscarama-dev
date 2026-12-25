@@ -2,7 +2,7 @@
 // Round-3 photo viewer.
 // - any element with [data-shot="<index into allShots>"] opens it
 // - opens INSTANTLY: the already-decoded thumbnail is painted onto a canvas at full size in the same frame,
-//   the full-res frame fades in over it once decoded (and is pre-warmed on hover / touchstart)
+//   the frame sized for the stage fades in once decoded. Full resolution is available on demand.
 // - mechanical shutter sound + a ~70ms mirror blackout
 // Theme with the props (they become CSS custom properties) or override .rv* in the page.
 import PhotoLoader from "./PhotoLoader.astro";
@@ -12,13 +12,14 @@ interface Props { viewerData: Awaited<ReturnType<typeof loadSelects>>["viewerDat
 const D = schemes["orange-light"];
 const { viewerData, bg = D.ink, fg = D.paper, accent = D.accent, onAccent = D.ink, mono = "ui-monospace, monospace", display = "inherit", radius = "0px", bookHref = "#book", bookLabel = "book a shoot like this →" } = Astro.props;
 ---
-<div class="rv" id="rv" hidden role="dialog" aria-modal="true" aria-label="photo viewer" data-photos={JSON.stringify(viewerData)}
+<dialog class="rv" id="rv" hidden aria-label="photo viewer" data-photos={JSON.stringify(viewerData)}
   style={`--rv-bg:${bg};--rv-fg:${fg};--rv-accent:${accent};--rv-on:${onAccent};--rv-mono:${mono};--rv-display:${display};--rv-radius:${radius}`}>
   <div class="rv-top">
     <span class="rv-count" id="rv-count" aria-live="polite">01 / 01</span>
     <span class="rv-ev" id="rv-ev"></span>
+    <a class="rv-btn ph-no-capture" id="rv-original" target="_blank" rel="noopener" aria-label="Open original photo in a new tab">original ↗</a>
     <button class="rv-btn" data-mute type="button" aria-pressed="false">sound on</button>
-    <button class="rv-btn rv-close" id="rv-close" type="button" aria-label="close viewer">close ✕</button>
+    <button class="rv-btn rv-close" id="rv-close" autofocus type="button" aria-label="close viewer">close ✕</button>
   </div>
   <div class="rv-stage" id="rv-stage">
     <div class="rv-frame" id="rv-frame">
@@ -37,12 +38,12 @@ const { viewerData, bg = D.ink, fg = D.paper, accent = D.accent, onAccent = D.in
     <p class="rv-exif" id="rv-exif"></p>
     <a class="rv-book" href={bookHref} id="rv-book">{bookLabel}</a>
   </div>
-</div>
+</dialog>
 
 <style is:global>
-  .rv{position:fixed;inset:0;z-index:1000;background:var(--rv-bg);color:var(--rv-fg);display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  .rv{margin:0;border:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;position:fixed;inset:0;z-index:1000;background:var(--rv-bg);color:var(--rv-fg);display:grid;grid-template-rows:auto minmax(0,1fr) auto;
     font-family:var(--rv-mono);font-size:11px;line-height:1.35;letter-spacing:.03em;text-transform:uppercase;overscroll-behavior:contain}
-  .rv[hidden]{display:none}
+  .rv:not([open]),.rv[hidden]{display:none}
   .rv-top{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:48px;box-sizing:border-box}
   .rv-ev{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.7}
   .rv-count{font-variant-numeric:tabular-nums;color:var(--rv-accent)}
@@ -56,8 +57,7 @@ const { viewerData, bg = D.ink, fg = D.paper, accent = D.accent, onAccent = D.in
   .rv-frame img{opacity:0;transition:opacity .18s linear}
   .rv-frame img.in{opacity:1}
   .rv-black{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
-  .rv.snap .rv-black{animation:rv-black .16s linear}
-  @keyframes rv-black{0%{opacity:1}45%{opacity:1}100%{opacity:0}}
+
   .rv-nav{position:absolute;top:0;bottom:0;width:20%;min-width:56px;background:none;border:0;color:var(--rv-fg);font:inherit;font-size:22px;cursor:pointer;display:flex;align-items:center;padding:0 16px;opacity:0;transition:opacity .15s}
   .rv-nav::before{content:"";position:absolute;width:44px;height:44px;border-radius:50%;background:var(--rv-bg);opacity:.72;z-index:-1}
   .rv-prev{left:0;justify-content:flex-start}.rv-next{right:0;justify-content:flex-end}
@@ -73,7 +73,8 @@ const { viewerData, bg = D.ink, fg = D.paper, accent = D.accent, onAccent = D.in
   .rv-book:hover,.rv-book:focus-visible{background:var(--rv-fg);color:var(--rv-bg);outline:none}
   .rv-error:empty{display:none}
   @media (max-width:560px){.rv-bot{grid-template-columns:minmax(0,1fr)}.rv-book{grid-column:1;grid-row:auto;justify-self:start;white-space:normal;margin-top:8px}.rv-ev{display:none}.rv-count{flex:1}}
-  @media (prefers-reduced-motion:reduce){.rv.snap .rv-black{animation:none}.rv-frame img{transition:none}}
+  @media (max-width:380px){.rv-top{gap:6px;padding-inline:6px}.rv-btn{padding-inline:5px}.rv-count{letter-spacing:0}}
+  @media (prefers-reduced-motion:reduce){.rv-frame img{transition:none}}
 </style>
 
 <script>
@@ -81,28 +82,42 @@ const { viewerData, bg = D.ink, fg = D.paper, accent = D.accent, onAccent = D.in
   import { shutter, wireMute } from "./shutter";
   type V = { src: string; thumb: string; w: number; h: number; cap: string; ev: string; client: string; date: string; place: string; exif: string };
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-  const root = $("rv"), img = $<HTMLImageElement>("rv-img"), cv = $<HTMLCanvasElement>("rv-thumb"), frame = $("rv-frame");
+  const root = $<HTMLDialogElement>("rv"), img = $<HTMLImageElement>("rv-img"), cv = $<HTMLCanvasElement>("rv-thumb"), frame = $("rv-frame");
   const data: V[] = JSON.parse(root.dataset.photos ?? "[]");
   let cur = 0, opener: HTMLElement | null = null, token = 0;
   wireMute();
 
-  const warmed = new Map<number, HTMLImageElement>();
-  function warm(i: number) {
-    if (warmed.has(i) || !data[i]) return warmed.get(i);
-    // Keep only a few full-resolution frames alive on mobile.
-    if (warmed.size >= 3) warmed.delete(warmed.keys().next().value!);
-    const im = new Image();
-    im.decoding = "async";
-    im.addEventListener("error", () => { if (warmed.get(i) === im) warmed.delete(i); }, { once: true });
-    im.src = data[i].src;
-    warmed.set(i, im);
-    return im;
-  }
-  // start fetching the full frame as soon as there's intent
-  const intent = (e: Event) => { const el = (e.target as HTMLElement).closest?.<HTMLElement>("[data-shot]"); if (el) warm(Number(el.dataset.shot)); };
-  document.addEventListener("pointerenter", intent, { capture: true, passive: true });
-  document.addEventListener("touchstart", intent, { capture: true, passive: true });
-  document.addEventListener("focusin", intent, { passive: true });
+  // Request only the current frame. In particular, moving a finger across
+  // the gallery to scroll must not start downloading full-size originals.
+  const original = $<HTMLAnchorElement>("rv-original");
+  const blackout = root.querySelector<HTMLElement>(".rv-black")!;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let requested = 0;
+  const resize = new ResizeObserver(([entry]) => {
+    const s = data[cur], my = token;
+    const width = entry.contentRect.width;
+    if (!width || root.hidden) return;
+    const target = Math.min(s.w, 2400, Math.ceil(width * devicePixelRatio));
+    if (target <= requested) return;
+    const url = new URL(s.src);
+    if (url.searchParams.has("w")) {
+      const step = [400, 540, 640, 750, 828, 960, 1080, 1280, 1600, 1920, 2400].find((w) => w >= target)!;
+      url.searchParams.set("w", String(Math.min(s.w, step)));
+    }
+    requested = target;
+    if (img.src === url.href) return;
+    img.src = url.href;
+    img.decode().then(() => {
+      if (my !== token || img.src !== url.href) return;
+      img.classList.add("in");
+      frame.removeAttribute("data-loading");
+      $("rv-error").textContent = "";
+    }).catch(() => {
+      if (my !== token || img.src !== url.href) return;
+      frame.removeAttribute("data-loading");
+      $("rv-error").textContent = "Preview unavailable. Try the original.";
+    });
+  });
 
   /** find an already-decoded thumbnail for shot i somewhere on the page */
   function loadedThumb(i: number, from?: HTMLElement | null): HTMLImageElement | null {
@@ -142,46 +157,37 @@ const { viewerData, bg = D.ink, fg = D.paper, accent = D.accent, onAccent = D.in
       };
       thumb.src = s.thumb;
     }
-    root.classList.remove("snap"); void root.offsetWidth; root.classList.add("snap");
+    // Sanity's untransformed asset has no query. The existing grid href
+    // remains the 2400px rendition for modified clicks and non-JS visitors.
+    original.href = s.src.split("?")[0];
+    requested = 0;
+    resize.disconnect();
+    resize.observe(frame);
+    if (!reduced.matches) blackout.animate([{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], 160);
     shutter(soft);
-    const index = cur, full = warm(index)!;
-    const done = () => {
-      if (my !== token) return;
-      img.src = s.src;
-      img.classList.add("in");
-      frame.removeAttribute("data-loading");
-    };
-    const failed = () => {
-      if (my === token) {
-        frame.removeAttribute("data-loading");
-        $("rv-error").textContent = "Full-size photo unavailable.";
-      }
-      if (warmed.get(index) === full) warmed.delete(index);
-    };
-    if (full.complete && full.naturalWidth) done();
-    else if (full.decode) full.decode().then(done, failed);
-    else { full.onload = done; full.onerror = failed; }
     $("rv-count").textContent = `${pad(cur + 1)} / ${pad(data.length)}`;
     $("rv-ev").textContent = [s.ev, s.client].filter(Boolean).join(" — ");
     $("rv-cap").textContent = s.cap;
     $("rv-meta").textContent = [s.ev, s.client, s.place, s.date].filter(Boolean).join(" · ");
     $("rv-exif").textContent = s.exif;
-    setTimeout(() => { if (my === token) warm((cur + 1) % data.length); }, 300);
     root.dispatchEvent(new CustomEvent("rv:show", { detail: { index: cur } }));
   }
   function open(i: number, from: HTMLElement | null) {
     if (!data[i]) return;
-    opener = from; root.hidden = false; document.documentElement.classList.add("rv-open");
-    $("body").closest<HTMLElement>(".page")!.inert = true;
-    $("cta").inert = true;
-    show(i, from); $("rv-close").focus({ preventScroll: true });
+    opener = from;
+    root.hidden = false;
+    show(i, from);
+    root.showModal();
   }
   function close() {
-    root.hidden = true; document.documentElement.classList.remove("rv-open"); token++;
-    $("body").closest<HTMLElement>(".page")!.inert = false;
-    $("cta").inert = false;
+    token++;
+    resize.disconnect();
+    img.removeAttribute("src");
+    root.close();
+    root.hidden = true;
     opener?.focus({ preventScroll: true });
   }
+  root.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
   document.addEventListener("click", (e) => {
     const el = (e.target as HTMLElement).closest?.<HTMLElement>("[data-shot]");
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !el || root.contains(el) || el.hasAttribute("data-noview")) return;
@@ -194,8 +200,7 @@ const { viewerData, bg = D.ink, fg = D.paper, accent = D.accent, onAccent = D.in
   $("rv-stage").addEventListener("click", (e) => { if (e.target === e.currentTarget) close(); });
   addEventListener("keydown", (e) => {
     if (root.hidden) return;
-    if (e.key === "Escape") { e.preventDefault(); close(); }
-    else if (e.key === "ArrowLeft") show(cur - 1, null, true);
+    if (e.key === "ArrowLeft") show(cur - 1, null, true);
     else if (e.key === "ArrowRight") show(cur + 1, null, true);
     else if (e.key === "Tab") {
       const f = [...root.querySelectorAll<HTMLElement>("button,a[href]")].filter((n) => n.offsetParent);
@@ -213,4 +218,4 @@ const { viewerData, bg = D.ink, fg = D.paper, accent = D.accent, onAccent = D.in
     else if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.5) close();
   }, { passive: true });
 </script>
-<style is:global>html.rv-open{overflow:hidden}</style>
+<style is:global>html:has(#rv[open]){overflow:hidden}</style>

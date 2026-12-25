@@ -18,7 +18,7 @@ export const eventSeries = {
     slug: "coloop",
     logo: coloopLogo,
     description: "community events, meetups, and gatherings hosted by the Coloop team.",
-    lumaUrl: "https://lu.ma/coloop",
+    lumaUrl: "https://luma.com/coloop",
     lumaCalendarId: "cal-iTDg1jJCygIbf5u",
   },
   ["demo-nights"]: {
@@ -27,7 +27,7 @@ export const eventSeries = {
     logo: demoNightsLogo,
     description:
       "a community of engineers, builders & super early founders. we run nights where people a curated set of builders show off what they have been working on in the AI space.",
-    lumaUrl: "https://lu.ma/londonmaxxing-ai",
+    lumaUrl: "https://luma.com/londonmaxxing-ai",
     lumaCalendarId: "cal-BwhGlJaFM1pBN79",
   },
   outventuring: {
@@ -36,7 +36,7 @@ export const eventSeries = {
     logo: outventuringLogo,
     description:
       "we don't like traditional networking events. come meet interesting people in interesting places instead. bouldering, ramen classes, bikepacking - you name it. we venture, out.",
-    lumaUrl: "https://lu.ma/outventuring",
+    lumaUrl: "https://luma.com/outventuring",
     lumaCalendarId: "cal-XR9yMbuVv84aRKj",
   },
 } as const;

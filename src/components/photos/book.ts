@@ -92,11 +92,20 @@ export function wireBook(o: BookOpts) {
 
 /** scale a single-line element's font-size so it exactly fills its parent's content width */
 export function fitText(el: HTMLElement, max = 1) {
-  const run = () => {
-    const p = el.parentElement!; const cs = getComputedStyle(p);
-    const avail = (p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * max;
-    el.style.fontSize = "100px"; const w = el.scrollWidth; if (!w) return;
-    el.style.fontSize = Math.floor((100 * avail) / w * 0.995) + "px";
-  };
-  run(); addEventListener("resize", run); (document as any).fonts?.ready.then(run); addEventListener("load", run);
+  // Measure at a constant size. Rounding and pixel font hinting can make
+  // measuring the resized element itself oscillate between two sizes.
+  const parent = el.parentElement!;
+  const sample = el.cloneNode(true) as HTMLElement;
+  sample.removeAttribute("id");
+  sample.setAttribute("aria-hidden", "true");
+  sample.style.cssText = "position:fixed;visibility:hidden;font-size:100px;width:max-content";
+  parent.append(sample);
+  const observer = new ResizeObserver(() => {
+    const style = getComputedStyle(parent);
+    const avail = (parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) * max;
+    const width = sample.scrollWidth;
+    if (width) el.style.fontSize = Math.floor(100 * avail / width * 0.995) + "px";
+  });
+  observer.observe(parent);
+  observer.observe(sample);
 }

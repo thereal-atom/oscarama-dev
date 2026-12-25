@@ -906,6 +906,7 @@ strong img,
     animation: orbitLight 11s steps(6, end) -1s infinite;
   }
 }
+html :is(.satellite, .busway, .cinders):not([data-visible]) *,
 html[data-still] :is(.satellite, .busway, .cinders) *,
 html:has(dialog[open]) :is(.satellite, .busway, .cinders) * {
   animation-play-state: paused;
